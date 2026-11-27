@@ -1,11 +1,18 @@
-/* Chamados · folha de estilo única, sem framework (Bootstrap entra só se o curso decidir). */
+/* Folha de estilo do sistema Chamados.
+   Um arquivo só, sem framework. Serve tanto para as Razor Pages quanto para as páginas Blazor.
+   Organizado por partes da tela, de cima para baixo. */
+
+
+/* ========== Cores e base ========== */
+
+/* As cores ficam em variáveis. Para mudar o tema, basta alterar aqui. */
 :root {
-    --tinta: #1e1a2e;
-    --apoio: #5e5a6e;
-    --fundo: #f5f3ee;
-    --papel: #fffdf9;
-    --linha: #e2ded5;
-    --roxo: #5b3bd6;
+    --tinta: #1e1a2e;       /* texto principal e cabeçalho */
+    --apoio: #5e5a6e;       /* texto secundário */
+    --fundo: #f5f3ee;       /* fundo da página */
+    --papel: #fffdf9;       /* fundo de cartões e formulários */
+    --linha: #e2ded5;       /* bordas */
+    --roxo: #5b3bd6;        /* cor principal: links e botões */
     --roxo-escuro: #3f27a3;
     --laranja: #a04f0e;
     --erro: #b42318;
@@ -15,6 +22,7 @@
     background: var(--fundo);
 }
 
+/* Faz a largura incluir a borda e o espaçamento interno. Evita caixas maiores do que o esperado. */
 * { box-sizing: border-box; }
 body { margin: 0; line-height: 1.5; }
 a { color: var(--roxo); }
@@ -23,7 +31,9 @@ h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
 .apoio { color: var(--apoio); }
 .vazio { color: var(--apoio); font-style: italic; }
 
-/* ---------- moldura ---------- */
+
+/* ========== Cabeçalho, conteúdo e rodapé ========== */
+
 .topo {
     display: flex; align-items: center; justify-content: space-between; gap: 1rem;
     padding: .75rem 1.5rem; background: var(--tinta); color: #fff;
@@ -31,20 +41,51 @@ h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
 .topo .marca { color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
 .topo nav { display: flex; align-items: center; gap: 1rem; }
 .topo nav a { color: #e6e1ff; }
+/* Link da página atual (o NavLink do Blazor coloca a classe "active") */
+.topo nav a.active { color: #fff; font-weight: 700; text-decoration: none; border-bottom: 2px solid #b8a6ff; }
+
+/* Resumo "7 abertos · 2 em atendimento" no cabeçalho */
+.resumo-status {
+    display: flex; gap: .75rem; margin-left: auto; margin-right: 1rem; padding: .25rem .75rem;
+    border-radius: 999px; background: rgba(255,255,255,.08); color: #e6e1ff; text-decoration: none; font-size: .85rem;
+}
+.resumo-status strong { color: #fff; }
+.resumo-status:hover { background: rgba(255,255,255,.16); }
+
+/* O conteúdo fica centralizado com no máximo 960px de largura */
 .conteudo { max-width: 960px; margin: 0 auto; padding: 1.5rem; }
 .rodape { max-width: 960px; margin: 2rem auto; padding: 0 1.5rem; color: var(--apoio); font-size: .85rem; }
 
-/* ---------- botões ---------- */
+
+/* ========== Botões ========== */
+
+/* .botao deixa um link com cara de botão */
 button, .botao {
     display: inline-block; font: inherit; font-weight: 600; cursor: pointer;
     padding: .5rem 1rem; border: 0; border-radius: 6px;
     background: var(--roxo); color: #fff !important; text-decoration: none;
 }
 button:hover, .botao:hover { background: var(--roxo-escuro); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Branco com borda vermelha: ações de desistir ou cancelar */
 button.secundario { background: #fff; color: var(--erro) !important; border: 1px solid var(--erro); }
 button.secundario:hover { background: #fdecea; }
 
-/* ---------- formulários ---------- */
+/* Branco com borda cinza: ações neutras, como Atualizar e Fechar */
+button.neutro { background: #fff; color: var(--tinta) !important; border: 1px solid var(--linha); }
+button.neutro:hover { background: #ece8df; }
+
+/* Botão com aparência de link, como o Editar dos cartões */
+button.link { background: none; border: none; color: var(--roxo) !important; padding: .35rem .25rem; text-decoration: underline; margin-left: auto; }
+button.link:hover { background: none; color: var(--roxo-escuro) !important; }
+
+/* Contorno bem visível em quem está com o foco do teclado */
+:focus-visible { outline: 3px solid var(--roxo); outline-offset: 2px; }
+
+
+/* ========== Formulários ========== */
+
 input, select, textarea {
     font: inherit; width: 100%; padding: .5rem .6rem;
     border: 1px solid #bdb7aa; border-radius: 6px; background: #fff;
@@ -55,24 +96,30 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--roxo); outl
 .campo label { font-weight: 600; }
 .acoes { display: flex; align-items: center; gap: 1rem; }
 
-/* Mensagens geradas pelos Tag Helpers de validação */
-.erro, .field-validation-error { color: var(--erro); font-size: .9rem; }
+/* Erros de validação.
+   Nas Razor Pages as classes vêm dos Tag Helpers (field-validation-error, input-validation-error).
+   No Blazor vêm do EditForm (validation-message, invalid). */
+.erro, .field-validation-error, .validation-message { color: var(--erro); font-size: .9rem; }
 .input-validation-error { border-color: var(--erro); background: #fff7f6; }
-.erros ul { margin: 0; padding: .75rem 1rem .75rem 2rem; background: #fdecea; color: var(--erro); border-radius: 6px; }
+input.invalid, select.invalid, textarea.invalid, input[aria-invalid="true"] { border-color: var(--erro); }
+.erros ul, .validation-errors { margin: 0; padding: .75rem 1rem .75rem 2rem; background: #fdecea; color: var(--erro); border-radius: 6px; }
+/* Esconde a caixa de resumo de erros quando não tem erro nenhum */
 .validation-summary-valid { display: none; }
 
+
+/* ========== Mensagens ========== */
+
+/* Verde: deu certo */
 .aviso { padding: .75rem 1rem; background: #e7f6ee; color: var(--ok); border-left: 4px solid var(--ok); border-radius: 4px; }
+/* Vermelho: deu erro */
+.aviso-erro { padding: .75rem 1rem; background: #fdecea; color: var(--erro); border-left: 4px solid var(--erro); border-radius: 4px; }
 
-/* ---------- lista ---------- */
-.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1rem 0; }
-.filtros label { display: grid; gap: .2rem; font-size: .9rem; font-weight: 600; min-width: 160px; }
-.filtros .crescer { flex: 1; }
-.tabela { width: 100%; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linha); }
-.tabela th, .tabela td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--linha); }
-.tabela td:last-child { white-space: nowrap; }
-.tabela th { background: #ece8df; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+/* Faixa que o Blazor mostra quando a conexão cai por um erro. Fica escondida até ser necessária. */
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0 0; padding: .75rem 1.5rem; background: #fdecea; color: var(--erro); border-top: 2px solid var(--erro); z-index: 1000; }
 
-/* ---------- selos ---------- */
+
+/* ========== Selos (status e prioridade) ========== */
+
 .selo { display: inline-block; white-space: nowrap; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #ece8df; }
 .selo-aberto { background: #e8e3ff; color: var(--roxo-escuro); }
 .selo-ematendimento { background: #fff1db; color: var(--laranja); }
@@ -80,65 +127,76 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--roxo); outl
 .selo-cancelado { background: #ecebe8; color: var(--apoio); }
 .selo-critica { background: #fdecea; color: var(--erro); }
 .selo-alta { background: #fff1db; color: var(--laranja); }
-.selos { display: flex; gap: .5rem; }
+/* Média e Baixa usam a cor padrão do .selo */
 
-/* ---------- painel e detalhe ---------- */
+/* Linha de selos no topo da página de detalhes */
+.selos { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.selos .editar { margin-left: auto; font-weight: 600; }
+
+
+/* ========== Lista de chamados (Razor Pages) ========== */
+
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1rem 0; }
+.filtros label { display: grid; gap: .2rem; font-size: .9rem; font-weight: 600; min-width: 160px; }
+.filtros .crescer { flex: 1; }
+
+.tabela { width: 100%; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linha); }
+.tabela th, .tabela td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--linha); }
+.tabela td:last-child { white-space: nowrap; }
+.tabela th { background: #ece8df; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+
+/* Números das páginas embaixo da lista. A página atual fica roxa. */
+.paginacao { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: 1rem; }
+.paginacao a, .paginacao .atual { min-width: 2.25rem; padding: .35rem .65rem; border-radius: 6px; text-align: center; border: 1px solid var(--linha); background: var(--papel); text-decoration: none; }
+.paginacao .atual { background: var(--roxo); border-color: var(--roxo); color: #fff; font-weight: 700; }
+
+
+/* ========== Painel inicial e detalhes do chamado ========== */
+
+/* Cartões com os totais por status. auto-fit coloca quantos couberem por linha. */
 .cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 1rem 0; }
 .cartao { display: grid; gap: .5rem; padding: 1rem; background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; text-decoration: none; color: var(--tinta); }
 .cartao strong { font-size: 2rem; }
 .cartao:hover { border-color: var(--roxo); }
+
+/* Dados do chamado em duas colunas: nome do campo e valor */
 .ficha { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; background: var(--papel); padding: 1rem 1.25rem; border: 1px solid var(--linha); border-radius: 10px; }
 .ficha dt { font-weight: 600; color: var(--apoio); }
 .ficha dd { margin: 0; }
+
+/* Caixas de Iniciar, Resolver e Cancelar (também usadas pelos contadores de /modos) */
 .transicoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
 .cartao-acao { display: grid; gap: .5rem; padding: 1rem; background: var(--papel); border: 1px solid var(--linha); border-radius: 10px; }
 .cartao-acao h2 { margin: 0; }
+.contador .numero { font-size: 3rem; font-weight: 800; color: var(--roxo); margin: 0; line-height: 1; }
+
 .historico { padding-left: 1.25rem; }
 .historico time { color: var(--apoio); margin-right: .5rem; font-variant-numeric: tabular-nums; }
-/* ---------- Módulo 4 ---------- */
-.resumo-status { display: flex; gap: .75rem; margin-left: auto; margin-right: 1rem; padding: .25rem .75rem; border-radius: 999px; background: rgba(255,255,255,.08); color: #e6e1ff; text-decoration: none; font-size: .85rem; }
-.resumo-status strong { color: #fff; }
-.resumo-status:hover { background: rgba(255,255,255,.16); }
-.selos { align-items: center; flex-wrap: wrap; }
-.selos .editar { margin-left: auto; font-weight: 600; }
-.paginacao { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: 1rem; }
-.paginacao a, .paginacao .atual { min-width: 2.25rem; padding: .35rem .65rem; border-radius: 6px; text-align: center; border: 1px solid var(--linha); background: var(--papel); text-decoration: none; }
-.paginacao .atual { background: var(--roxo); border-color: var(--roxo); color: #fff; font-weight: 700; }
+
+/* Aviso laranja quando outra pessoa editou o chamado antes de salvar */
 .conflito { margin-bottom: 1rem; padding: 1rem 1.25rem; border: 1px solid #f2c9a0; background: #fff7ee; border-radius: 10px; max-width: 640px; }
 .conflito h2 { margin: 0 0 .5rem; color: var(--laranja); }
 .conflito .ficha { background: transparent; border: 0; padding: 0; }
-.pagina-erro { max-width: 560px; }
-.pagina-erro .codigo-http { font-size: 4rem; font-weight: 800; color: var(--roxo); margin: 0; line-height: 1; }
-.pagina-erro code { word-break: break-all; }
-/* ---------- Módulo 4 ---------- */
-.resumo-status { display: flex; gap: .75rem; margin-left: auto; margin-right: 1rem; padding: .25rem .75rem; border-radius: 999px; background: rgba(255,255,255,.08); color: #e6e1ff; text-decoration: none; font-size: .85rem; }
-.resumo-status strong { color: #fff; }
-.resumo-status:hover { background: rgba(255,255,255,.16); }
-.selos { align-items: center; flex-wrap: wrap; }
-.selos .editar { margin-left: auto; font-weight: 600; }
-.paginacao { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: 1rem; }
-.paginacao a, .paginacao .atual { min-width: 2.25rem; padding: .35rem .65rem; border-radius: 6px; text-align: center; border: 1px solid var(--linha); background: var(--papel); text-decoration: none; }
-.paginacao .atual { background: var(--roxo); border-color: var(--roxo); color: #fff; font-weight: 700; }
-.conflito { margin-bottom: 1rem; padding: 1rem 1.25rem; border: 1px solid #f2c9a0; background: #fff7ee; border-radius: 10px; max-width: 640px; }
-.conflito h2 { margin: 0 0 .5rem; color: var(--laranja); }
-.conflito .ficha { background: transparent; border: 0; padding: 0; }
+
+/* Páginas de erro 404 e 400 */
 .pagina-erro { max-width: 560px; }
 .pagina-erro .codigo-http { font-size: 4rem; font-weight: 800; color: var(--roxo); margin: 0; line-height: 1; }
 .pagina-erro code { word-break: break-all; }
 
-/* ---------- Módulo 5 · Blazor ---------- */
-.topo nav a.active { color: #fff; font-weight: 700; text-decoration: none; border-bottom: 2px solid #b8a6ff; }
 
-/* Barra de busca e filtro, numa caixa só */
+/* ========== Fila de atendimento (Blazor) ========== */
+
+/* Caixa com a busca, os botões e o filtro de criticidade */
 .barra-fila {
     display: grid; gap: .75rem; margin: 1rem 0 1.25rem; padding: 1rem 1.25rem;
     background: var(--papel); border: 1px solid var(--linha); border-radius: 10px;
 }
 .barra-fila .linha { display: flex; align-items: end; gap: .75rem; }
 .barra-fila label { display: grid; gap: .2rem; font-size: .9rem; font-weight: 600; }
+/* O campo de busca ocupa o espaço que sobrar na linha */
 .barra-fila .crescer { flex: 1; }
 
-/* Filtro por criticidade: botões em forma de pílula */
+/* Filtro de criticidade: botões arredondados. O escolhido fica escuro. */
 .filtro-prioridade { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .9rem; }
 .filtro-prioridade > span { font-weight: 600; margin-right: .25rem; }
 .filtro-prioridade button {
@@ -148,31 +206,87 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--roxo); outl
 .filtro-prioridade button:hover { background: #f1eee7; }
 .filtro-prioridade button.ativo { background: var(--tinta); color: #fff !important; border-color: var(--tinta); }
 
-/* As duas colunas lado a lado, cada uma numa área própria */
-.fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; align-items: start; }
+/* Texto "Atualizando a fila…" com uma bolinha girando na frente */
+.carregando { min-height: 1.4em; margin: 0 0 .5rem; color: var(--apoio); font-size: .9rem; }
+.carregando:not(:empty)::before {
+    content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .5em;
+    border: 2px solid var(--roxo); border-right-color: transparent; border-radius: 50%;
+    vertical-align: -.1em; animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+/* Quem configurou o sistema para ter menos animação não vê a bolinha girar */
+@media (prefers-reduced-motion: reduce) { .carregando:not(:empty)::before { animation: none; } }
+
+/* Caixa onde aparece o formulário de novo ou editar chamado */
+.painel { margin: 1rem 0 1.5rem; padding: 1rem 1.25rem; background: #ece8df; border-radius: 10px; }
+.painel > h2 { margin: 0 0 .75rem; }
+.formulario-painel { max-width: none; }
+
+/* As seções ficam uma embaixo da outra: Abertos, Em atendimento e Concluídos */
+.fila { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+/* A fila fica mais clara enquanto carrega */
+.fila[aria-busy="true"] { opacity: .6; transition: opacity .2s; }
+
+/* Cada seção tem fundo próprio e uma faixa colorida no topo */
 .coluna {
-    display: grid; gap: .75rem; padding: 1rem;
+    display: grid; gap: 1rem; padding: 1rem 1.25rem;
     background: #ece8df; border-radius: 12px; border-top: 5px solid var(--roxo);
 }
-.fila > .coluna:nth-child(2) { border-top-color: #d9822b; }
+.coluna.em-atendimento { border-top-color: #d9822b; }
+.coluna.concluidos { border-top-color: var(--ok); }
 .coluna > header {
     display: flex; align-items: center; justify-content: space-between;
     padding-bottom: .6rem; border-bottom: 1px solid #d6d0c4;
 }
 .coluna h2 { margin: 0; font-size: 1.1rem; }
 .coluna .vazio { margin: .5rem 0; text-align: center; }
+
+/* O título da seção é um botão: clicar esconde ou mostra o conteúdo */
+.coluna h2 button.alternar {
+    display: flex; align-items: center; gap: .5rem; padding: 0;
+    background: none; border: 0; font: inherit; color: var(--tinta) !important; cursor: pointer;
+}
+.coluna h2 button.alternar:hover { background: none; color: var(--roxo) !important; }
+.alternar .seta { display: inline-block; width: 1em; transition: transform .15s; }
+.coluna.recolhida .alternar .seta { transform: rotate(-90deg); }
+/* Seção escondida: só sobra a barra do título */
+.coluna.recolhida > header { padding-bottom: 0; border-bottom: 0; }
+
+/* Cartões em grade: quantos couberem por linha, cada um com pelo menos 260px */
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .75rem; }
+
+/* Bloco de uma prioridade dentro de Abertos.
+   O fundo leva a cor da prioridade bem clarinha; o título leva a cor forte. */
+.grupo { display: grid; gap: .6rem; padding: .75rem 1rem; border-radius: 10px; background: rgba(138, 133, 151, .10); }
+.grupo > h3 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .95rem; }
+.grupo.prioridade-critica { background: rgba(180, 35, 24, .08); }
+.grupo.prioridade-alta    { background: rgba(217, 130, 43, .10); }
+.grupo.prioridade-media   { background: rgba(201, 162, 39, .12); }
+.grupo.prioridade-baixa   { background: rgba(138, 133, 151, .12); }
+.grupo.prioridade-critica > h3 { color: #b42318; }
+.grupo.prioridade-alta    > h3 { color: #a04f0e; }
+.grupo.prioridade-media   > h3 { color: #7a5d00; }
+.grupo.prioridade-baixa   > h3 { color: var(--apoio); }
+.grupo .contagem { min-width: 1.6rem; padding: 0 .45rem; font-size: .8rem; }
+/* Dentro do bloco a prioridade já está no título, então o selo do cartão não aparece */
+.grupo .cartao-fila .selo { display: none; }
+
+/* Concluídos ficam mais apagados, porque são só para consulta */
+.concluidos .cartao-fila { opacity: .85; box-shadow: none; }
+
+/* Bolinha escura com a quantidade de chamados da coluna */
 .contagem { min-width: 2rem; padding: .1rem .6rem; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 700; text-align: center; }
 
-/* Cada chamado num cartão branco, com uma faixa colorida pela prioridade */
+/* Cartão de cada chamado: branco, com uma linha fina no topo na cor da prioridade */
 .cartao-fila {
     display: grid; gap: .6rem; padding: .9rem 1rem;
-    background: var(--papel); border: 1px solid var(--linha); border-left: 5px solid #bdb7aa;
+    background: var(--papel); border: 1px solid var(--linha); border-top: 3px solid #bdb7aa;
     border-radius: 8px; box-shadow: 0 1px 2px rgba(30, 26, 46, .06);
 }
-.cartao-fila.prioridade-critica { border-left-color: #b42318; }
-.cartao-fila.prioridade-alta    { border-left-color: #d9822b; }
-.cartao-fila.prioridade-media   { border-left-color: #c9a227; }
-.cartao-fila.prioridade-baixa   { border-left-color: #8a8597; }
+.cartao-fila.prioridade-critica { border-top-color: #b42318; }
+.cartao-fila.prioridade-alta    { border-top-color: #d9822b; }
+.cartao-fila.prioridade-media   { border-top-color: #c9a227; }
+.cartao-fila.prioridade-baixa   { border-top-color: #8a8597; }
 .cartao-fila > header { display: flex; align-items: start; justify-content: space-between; gap: .75rem; }
 .cartao-fila > header a { font-weight: 600; }
 .cartao-fila p { margin: 0; font-size: .85rem; }
@@ -180,6 +294,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--roxo); outl
 .cartao-fila .acoes { gap: .5rem; }
 .cartao-fila .acoes button { padding: .35rem .8rem; font-size: .9rem; }
 
-.aviso-erro { padding: .75rem 1rem; background: #fdecea; color: var(--erro); border-left: 4px solid var(--erro); border-radius: 4px; }
-.contador .numero { font-size: 3rem; font-weight: 800; color: var(--roxo); margin: 0; line-height: 1; }
-#blazor-error-ui { display: none; position: fixed; inset: auto 0 0 0; padding: .75rem 1.5rem; background: #fdecea; color: var(--erro); border-top: 2px solid var(--erro); z-index: 1000; }
+
+/* ========== Celular (telas até 560px) ========== */
+
+/* O cabeçalho quebra em duas linhas, a busca ocupa a linha inteira e os botões descem,
+   e a tabela rola para o lado dentro dela mesma, sem empurrar a página. */
+@media (max-width: 560px) {
+    .topo { flex-wrap: wrap; padding: .75rem 1rem; }
+    .topo nav { gap: .75rem; }
+    .topo .resumo-status { order: 3; width: 100%; margin: 0; justify-content: center; }
+    .conteudo { padding: 1rem; }
+    .barra-fila .linha { flex-wrap: wrap; }
+    .barra-fila .crescer { flex-basis: 100%; }
+    .barra-fila .linha > button { flex: 1; }
+    .tabela { display: block; overflow-x: auto; }
+}

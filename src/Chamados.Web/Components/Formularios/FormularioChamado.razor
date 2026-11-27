@@ -1,0 +1,168 @@
+@* Formulário Blazor para abrir um chamado novo ou editar um que já existe.
+   Se ChamadoId vier vazio, é um chamado novo. Se vier preenchido, é edição.
+   Usa o mesmo ChamadoInput das Razor Pages, então as validações ([Required], [TextoSignificativo]...) são as mesmas. *@
+@using Chamados.Web.Pages.Chamados
+@inject ChamadoServico Servico
+
+@if (modelo is null || contexto is null)
+{
+    <p class="vazio" aria-busy="true">Carregando o chamado…</p>
+}
+else
+{
+    @if (abertoEm is not null)
+    {
+        <p class="apoio">Aberto em @abertoEm</p>
+    }
+
+    @* O EditContext é criado no código (e não pelo Model="...") porque
+       precisamos dele para mostrar erros que vêm do servidor, como o de concorrência. *@
+    <EditForm EditContext="contexto" OnSubmit="EnviarAsync" class="formulario formulario-painel">
+        @* Aplica as validações do ChamadoInput ([Required], [StringLength], [TextoSignificativo]). *@
+        <DataAnnotationsValidator />
+        @* Lista com todos os erros do formulário. *@
+        <ValidationSummary />
+
+        <div class="campo">
+            <label for="titulo">Título</label>
+            <InputText id="titulo" @bind-Value="modelo.Titulo" autocomplete="off" />
+            <ValidationMessage For="() => modelo.Titulo" />
+        </div>
+
+        <div class="campo">
+            <label for="prioridade">Prioridade</label>
+            <InputSelect id="prioridade" @bind-Value="modelo.Prioridade">
+                @foreach (var prioridade in Enum.GetValues<Prioridade>())
+                {
+                    <option value="@prioridade">@prioridade.Rotulo()</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => modelo.Prioridade" />
+        </div>
+
+        <div class="campo">
+            <label for="descricao">Descrição <span class="apoio">(opcional)</span></label>
+            <InputTextArea id="descricao" @bind-Value="modelo.Descricao" rows="4" />
+            <ValidationMessage For="() => modelo.Descricao" />
+        </div>
+
+        <div class="acoes">
+            @* O botão fica desabilitado enquanto salva, para não enviar duas vezes. *@
+            <button type="submit" disabled="@salvando">@(salvando ? "Salvando…" : TextoDoBotao)</button>
+            <button type="button" class="neutro" @onclick="AoFechar">Fechar</button>
+        </div>
+    </EditForm>
+}
+
+@code {
+    private ChamadoInput? modelo;          // os valores dos campos
+    private EditContext? contexto;         // estado do formulário: valores, campos mexidos e erros
+    private ValidationMessageStore? errosDoServidor; // onde colocamos os erros que vêm do servidor
+    private int versao;                    // versão do chamado quando foi aberto para edição
+    private string? abertoEm;
+    private bool salvando;
+
+    // Id do chamado a editar. Vazio (null) = chamado novo.
+    [Parameter]
+    public Guid? ChamadoId { get; set; }
+
+    // Avisa a página quando salvou com sucesso.
+    [Parameter]
+    public EventCallback<ResumoChamado> AoSalvar { get; set; }
+
+    // Avisa a página quando o usuário clica em Fechar.
+    [Parameter]
+    public EventCallback AoFechar { get; set; }
+
+    private string TextoDoBotao => ChamadoId is null ? "Abrir chamado" : "Salvar alterações";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Chamado novo: começa com os campos vazios.
+        if (ChamadoId is not { } id)
+        {
+            Preparar(new ChamadoInput());
+            return;
+        }
+
+        // Edição: busca o chamado. Se ele não existe mais, fecha o formulário.
+        var chamado = await Servico.ObterAsync(id);
+        if (chamado is null)
+        {
+            await AoFechar.InvokeAsync();
+            return;
+        }
+
+        // Guarda a versão lida. Ao salvar, o serviço confere se ninguém mudou o chamado nesse meio tempo.
+        versao = chamado.Versao;
+        // "D" = data por extenso, em português por causa do UseRequestLocalization("pt-BR").
+        abertoEm = chamado.CriadoEm.ToLocalTime().ToString("D");
+        Preparar(ChamadoInput.De(chamado));
+    }
+
+    private void Preparar(ChamadoInput novoModelo)
+    {
+        modelo = novoModelo;
+        contexto = new EditContext(modelo);
+        errosDoServidor = new ValidationMessageStore(contexto);
+
+        // Quando o usuário mexe em qualquer campo, o aviso do servidor deixa de valer e some.
+        contexto.OnFieldChanged += (_, _) => errosDoServidor.Clear();
+    }
+
+    private async Task EnviarAsync()
+    {
+        // Usamos OnSubmit (e não OnValidSubmit) para conseguir limpar os erros do servidor ANTES de validar.
+        // Se o erro antigo ficasse, o formulário nunca mais seria considerado válido.
+        errosDoServidor!.Clear();
+        if (!contexto!.Validate())
+        {
+            return;
+        }
+
+        salvando = true;
+        try
+        {
+            var chamado = ChamadoId is { } id
+                ? await Servico.EditarAsync(id, modelo!.ParaEdicao(versao))
+                : await Servico.AbrirAsync(modelo!.ParaComando());
+
+            await AoSalvar.InvokeAsync(ResumoChamado.De(chamado));
+        }
+        catch (ConcorrenciaException ex)
+        {
+            // Outra pessoa salvou o chamado enquanto este formulário estava aberto.
+            // Mostra como ele está agora e atualiza a versão: se salvar de novo, grava a versão deste usuário.
+            var atual = await Servico.ObterAsync(ex.ChamadoId);
+            versao = ex.VersaoAtual;
+            AdicionarErro(atual is null
+                ? "Outra pessoa alterou este chamado."
+                : $"Outra pessoa alterou este chamado enquanto você editava. Agora ele está assim: " +
+                  $"\"{atual.Titulo}\", prioridade {atual.Prioridade.Rotulo()}, {atual.Status.Rotulo().ToLowerInvariant()}. " +
+                  "Revise e salve de novo para manter a sua versão.");
+        }
+        catch (ChamadoEncerradoException)
+        {
+            AdicionarErro("Este chamado foi encerrado e não pode mais ser editado.");
+        }
+        catch (ArgumentException ex)
+        {
+            // Regra do domínio que a tela não conferiu antes.
+            // Tira o " (Parameter 'titulo')" que o .NET coloca no fim da mensagem.
+            AdicionarErro(ex.ParamName is null ? ex.Message : ex.Message.Replace($" (Parameter '{ex.ParamName}')", ""));
+        }
+        finally
+        {
+            salvando = false;
+        }
+    }
+
+    // Coloca uma mensagem do servidor junto com os erros de validação do formulário.
+    private void AdicionarErro(string mensagem)
+    {
+        // string.Empty no lugar do nome do campo = erro do formulário inteiro. Aparece no ValidationSummary.
+        errosDoServidor!.Add(new FieldIdentifier(modelo!, string.Empty), mensagem);
+        // Pede para a tela mostrar o erro novo.
+        contexto!.NotifyValidationStateChanged();
+    }
+}

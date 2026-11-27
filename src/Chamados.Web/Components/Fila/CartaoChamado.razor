@@ -1,8 +1,12 @@
-@* Um chamado na fila. Recebe dados por parâmetro (pai → filho)
-   e avisa o pai por EventCallback (filho → pai). *@
-<article class="cartao-fila prioridade-@Chamado.Prioridade.ToString().ToLowerInvariant()">
+@* Cartão de um chamado na fila.
+   A página manda os dados para o cartão por parâmetros.
+   O cartão não altera nada sozinho: ele avisa a página pelos EventCallbacks (AoConfirmar e AoEditar). *@
+
+@* A classe prioridade-alta, prioridade-baixa etc. define a cor da linha no topo do cartão (CSS). *@
+<article class="cartao-fila prioridade-@Chamado.Prioridade.ToString().ToLowerInvariant()"
+         aria-labelledby="titulo-@Chamado.Id">
     <header>
-        <a href="/Chamados/Detalhes/@Chamado.Id">@Chamado.Titulo</a>
+        <a id="titulo-@Chamado.Id" href="/Chamados/Detalhes/@Chamado.Id">@Chamado.Titulo</a>
         <Selo Valor="Chamado.Prioridade" />
     </header>
 
@@ -14,50 +18,84 @@
         }
     </p>
 
-    @if (acao is null)
+    @* Três situações possíveis:
+       1. Chamado encerrado (resolvido ou cancelado): só mostra como terminou, sem botões.
+       2. Nenhuma ação escolhida: mostra os botões.
+       3. Ação escolhida: mostra o campo de texto para confirmar. *@
+    @if (Encerrado)
+    {
+        <p><Selo Valor="Chamado.Status" /></p>
+    }
+    else if (acao is null)
     {
         <div class="acoes">
             @if (Chamado.Status == StatusChamado.Aberto)
             {
-                <button type="button" @onclick="() => Escolher(TipoTransicao.Iniciar)">Iniciar</button>
+                <button type="button" disabled="@Desabilitado" @onclick="() => Escolher(TipoTransicao.Iniciar)">Iniciar</button>
             }
             else
             {
-                <button type="button" @onclick="() => Escolher(TipoTransicao.Resolver)">Resolver</button>
+                <button type="button" disabled="@Desabilitado" @onclick="() => Escolher(TipoTransicao.Resolver)">Resolver</button>
             }
-            <button type="button" class="secundario" @onclick="() => Escolher(TipoTransicao.Cancelar)">Cancelar</button>
+            <button type="button" class="secundario" disabled="@Desabilitado" @onclick="() => Escolher(TipoTransicao.Cancelar)">Cancelar</button>
+
+            @* O aria-label diz qual chamado será editado. Sem ele, o leitor de tela só ouviria vários "Editar" iguais. *@
+            <button type="button" class="link" disabled="@Desabilitado" @onclick="() => AoEditar.InvokeAsync(Chamado.Id)"
+                    aria-label="Editar @Chamado.Titulo">Editar</button>
         </div>
     }
     else
     {
         <label>
             @RotuloDoCampo
-            @* @bind liga o campo à variável nos dois sentidos. *@
-            <input @bind="texto" @bind:event="oninput" @onkeydown="AoTeclar" autocomplete="off" />
+            @* @ref guarda o campo numa variável, para conseguir colocar o foco nele pelo código.
+               aria-invalid e aria-describedby ligam o campo à mensagem de erro, para o leitor de tela. *@
+            <input @ref="campo" @bind="texto" @bind:event="oninput" @onkeydown="AoTeclar" autocomplete="off"
+                   aria-invalid="@(erro is not null ? "true" : null)"
+                   aria-describedby="@(erro is not null ? $"erro-{Chamado.Id}" : null)" />
         </label>
         @if (erro is not null)
         {
-            <span class="erro">@erro</span>
+            <span class="erro" id="erro-@Chamado.Id">@erro</span>
         }
         <div class="acoes">
-            <button type="button" @onclick="ConfirmarAsync">Confirmar</button>
+            <button type="button" disabled="@Desabilitado" @onclick="ConfirmarAsync">Confirmar</button>
             <button type="button" class="secundario" @onclick="Desistir">Voltar</button>
         </div>
     }
 </article>
 
 @code {
-    // Estado próprio do cartão: qual ação está aberta e o que foi digitado.
+    // Cada cartão guarda o próprio estado: qual ação foi escolhida, o texto digitado e o erro.
     private TipoTransicao? acao;
     private string texto = string.Empty;
     private string? erro;
 
+    // Referência ao campo de texto e um aviso para colocar o foco nele depois de desenhar a tela.
+    private ElementReference campo;
+    private bool focarCampo;
+
+    // Resolvido ou cancelado. Esses chamados aparecem só para consulta, sem botões.
+    private bool Encerrado => Chamado.Status is StatusChamado.Resolvido or StatusChamado.Cancelado;
+
     [Parameter, EditorRequired]
     public ResumoChamado Chamado { get; set; } = default!;
 
-    /// <summary>Disparado quando o usuário confirma uma ação com o campo preenchido.</summary>
+    // Chamado quando o usuário confirma Iniciar, Resolver ou Cancelar.
     [Parameter]
     public EventCallback<PedidoTransicao> AoConfirmar { get; set; }
+
+    // Chamado quando o usuário clica em Editar. Envia só o Id; quem abre o formulário é a página.
+    [Parameter]
+    public EventCallback<Guid> AoEditar { get; set; }
+
+    // Último responsável usado neste navegador. Aparece já preenchido ao clicar em Iniciar.
+    [Parameter]
+    public string? ResponsavelPadrao { get; set; }
+
+    // Fica true enquanto a página está executando uma ação. Evita clicar duas vezes.
+    [Parameter]
+    public bool Desabilitado { get; set; }
 
     private string RotuloDoCampo => acao switch
     {
@@ -69,17 +107,34 @@
     private void Escolher(TipoTransicao tipo)
     {
         acao = tipo;
-        texto = string.Empty;
+        // Só o campo Responsável vem preenchido. Solução e motivo sempre começam vazios.
+        texto = tipo == TipoTransicao.Iniciar ? ResponsavelPadrao ?? string.Empty : string.Empty;
         erro = null;
+        focarCampo = true;
     }
 
     private void Desistir() => acao = null;
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // O foco precisa ser colocado aqui, porque o campo só existe depois que a tela é desenhada.
+        if (focarCampo)
+        {
+            focarCampo = false;
+            await campo.FocusAsync();
+        }
+    }
+
     private async Task AoTeclar(KeyboardEventArgs evento)
     {
+        // Enter confirma e Esc desiste. Assim dá para usar o cartão só com o teclado.
         if (evento.Key == "Enter")
         {
             await ConfirmarAsync();
+        }
+        else if (evento.Key == "Escape")
+        {
+            Desistir();
         }
     }
 
@@ -90,10 +145,11 @@
             return;
         }
 
-        // Conforto para o usuário. O domínio valida de novo quando a página chamar o serviço.
+        // Avisa na hora se o campo está vazio. O domínio também confere quando a página chamar o serviço.
         if (string.IsNullOrWhiteSpace(texto))
         {
             erro = "Preencha este campo antes de confirmar.";
+            focarCampo = true;
             return;
         }
 

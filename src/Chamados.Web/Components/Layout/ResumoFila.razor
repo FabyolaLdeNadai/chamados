@@ -1,0 +1,35 @@
+@* Resumo "7 abertos · 2 em atendimento" no cabeçalho das páginas Blazor.
+   Os números vêm do serviço EstadoFila, o mesmo que a página de atendimento atualiza. *@
+@implements IDisposable
+@inject EstadoFila Estado
+
+@if (Estado.Estatisticas is not null)
+{
+    @* aria-live faz o leitor de tela anunciar quando os números mudam. *@
+    <a class="resumo-status" href="/atendimento" aria-live="polite">
+        <span><strong>@Estado.Contar(StatusChamado.Aberto)</strong> @(Estado.Contar(StatusChamado.Aberto) == 1 ? "aberto" : "abertos")</span>
+        <span><strong>@Estado.Contar(StatusChamado.EmAtendimento)</strong> em atendimento</span>
+    </a>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        // Se inscreve no evento: quando os totais mudarem, AoMudar é chamado.
+        Estado.Mudou += AoMudar;
+
+        // Só busca se ninguém buscou ainda nesta aba.
+        if (Estado.Estatisticas is null)
+        {
+            await Estado.AtualizarAsync();
+        }
+    }
+
+    // O aviso vem de outro componente, então o Blazor não sabe que precisa redesenhar este.
+    // StateHasChanged pede o redesenho, e InvokeAsync faz isso no momento certo para este componente.
+    private void AoMudar() => InvokeAsync(StateHasChanged);
+
+    // Cancela a inscrição quando o componente sai da tela.
+    // Sem isso, o serviço continuaria apontando para um componente que não existe mais (vazamento de memória).
+    public void Dispose() => Estado.Mudou -= AoMudar;
+}

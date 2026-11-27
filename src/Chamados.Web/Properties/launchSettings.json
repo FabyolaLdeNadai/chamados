@@ -17,6 +17,17 @@
       "applicationUrl": "https://localhost:7134;http://localhost:5249",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
+       }
+      },
+    "http-falha": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "launchUrl": "atendimento",
+      "applicationUrl": "http://localhost:5249",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Simulacao__FalhaNaListagemACada": "3"
       }
     }
   }

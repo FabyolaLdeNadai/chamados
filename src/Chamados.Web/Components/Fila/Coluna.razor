@@ -1,32 +1,59 @@
-@* Uma coluna da fila. Não sabe o que vai dentro dela: quem usa decide,
-   escrevendo o conteúdo entre <Coluna> e </Coluna> (ChildContent). *@
-<section class="coluna">
+@* Uma seção da fila, com título e quantidade.
+   Clicar no título esconde ou mostra o conteúdo.
+   O conteúdo é quem usa que decide, escrevendo entre <Coluna> e </Coluna>. *@
+<section class="coluna @Classe @(aberta ? null : "recolhida")">
     <header>
-        <h2>@Titulo</h2>
+        <h2>
+            @* aria-expanded avisa o leitor de tela se a seção está aberta ou fechada.
+               A seta gira pelo CSS quando a seção é recolhida. *@
+            <button type="button" class="alternar" aria-expanded="@(aberta ? "true" : "false")" @onclick="Alternar">
+                <span class="seta" aria-hidden="true">▾</span>
+                @Titulo
+            </button>
+        </h2>
         <span class="contagem">@Quantidade</span>
     </header>
 
-    @if (Quantidade == 0)
+    @if (aberta)
     {
-        <p class="vazio">@TextoVazio</p>
-    }
-    else
-    {
-        @ChildContent
+        @if (Quantidade == 0)
+        {
+            <p class="vazio">@TextoVazio</p>
+        }
+        else
+        {
+            @ChildContent
+        }
     }
 </section>
 
 @code {
+    private bool aberta;
+
     [Parameter, EditorRequired]
     public string Titulo { get; set; } = string.Empty;
 
     [Parameter]
     public int Quantidade { get; set; }
 
+    // Texto mostrado quando a seção está vazia.
     [Parameter]
     public string TextoVazio { get; set; } = "Nada por aqui.";
 
-    /// <summary>O que foi escrito entre as tags de abertura e fechamento do componente.</summary>
+    // Classe extra para o CSS. Ex.: "em-atendimento" muda a cor da faixa do topo.
+    [Parameter]
+    public string? Classe { get; set; }
+
+    // Se a seção já aparece aberta quando a página carrega. Por padrão, sim.
+    [Parameter]
+    public bool ComecaAberta { get; set; } = true;
+
+    // O que foi escrito entre <Coluna> e </Coluna>. O nome ChildContent é obrigatório para isso funcionar.
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    // Lê o valor inicial uma vez só. Depois disso, quem manda é o clique do usuário.
+    protected override void OnInitialized() => aberta = ComecaAberta;
+
+    private void Alternar() => aberta = !aberta;
 }

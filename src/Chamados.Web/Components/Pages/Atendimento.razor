@@ -1,106 +1,256 @@
 @page "/atendimento"
 @rendermode InteractiveServer
+@implements IAsyncDisposable
 @inject ChamadoServico Servico
+@inject EstadoFila Estado
+@inject IJSRuntime JS
 @inject ILogger<Atendimento> Logger
 
 <PageTitle>Atendimento · Chamados</PageTitle>
 
 <h1>Atendimento</h1>
-<p class="apoio">Fila interativa: iniciar, resolver e cancelar sem recarregar a página.</p>
+<p class="apoio">Fila interativa: abrir, editar, iniciar, resolver e cancelar sem recarregar a página.</p>
 
 <div class="barra-fila">
     <div class="linha">
         <label class="crescer">
             Buscar
-            @* A cada tecla: atualiza "texto" e, em seguida, chama CarregarAsync. *@
+            @* A cada tecla, atualiza "texto" e busca de novo. A busca anterior é cancelada. *@
             <input type="search" placeholder="título ou descrição"
                    @bind="texto" @bind:event="oninput" @bind:after="CarregarAsync" />
         </label>
-        <button type="button" class="secundario" @onclick="CarregarAsync">Atualizar</button>
+        <button type="button" class="neutro" disabled="@carregando" @onclick="CarregarAsync">Atualizar</button>
+        <button type="button" @onclick="AbrirNovo">Novo chamado</button>
     </div>
 
-    @* Filtro por criticidade: um botão por prioridade, da mais grave para a mais leve. *@
-    <div class="filtro-prioridade">
+    @* Um botão para cada prioridade, da mais grave para a mais leve. *@
+    <div class="filtro-prioridade" role="group" aria-label="Filtrar por criticidade">
         <span>Criticidade:</span>
         <button type="button" class="@(prioridade is null ? "ativo" : null)"
-                @onclick="() => FiltrarPorAsync(null)">Todas</button>
+                aria-pressed="@(prioridade is null ? "true" : "false")"
+                @onclick="() => FiltrarPor(null)">Todas</button>
         @foreach (var opcao in Enum.GetValues<Prioridade>().OrderByDescending(p => p))
         {
             <button type="button" class="@(prioridade == opcao ? "ativo" : null)"
-                    @onclick="() => FiltrarPorAsync(opcao)">@opcao.Rotulo()</button>
+                    aria-pressed="@(prioridade == opcao ? "true" : "false")"
+                    @onclick="() => FiltrarPor(opcao)">@opcao.Rotulo()</button>
         }
     </div>
 </div>
+
+@* role="status" faz o leitor de tela anunciar quando este texto muda. *@
+<p class="carregando" role="status" aria-live="polite">@(carregando ? "Atualizando a fila…" : null)</p>
 
 @if (mensagem is not null)
 {
     <p class="@(mensagemDeErro ? "erros aviso-erro" : "aviso")" role="status">@mensagem</p>
 }
 
-@if (chamados is null)
+@if (painelAberto)
+{
+    <section class="painel" aria-labelledby="titulo-painel">
+        <h2 id="titulo-painel">@(painelId is null ? "Novo chamado" : "Editar chamado")</h2>
+        @* @key faz o Blazor criar um formulário novo quando muda o chamado, sem sobrar dado do anterior. *@
+        <FormularioChamado @key="painelId" ChamadoId="painelId" AoSalvar="AoSalvarAsync" AoFechar="FecharPainel" />
+    </section>
+}
+
+@if (falha is not null)
+{
+    <div class="erros aviso-erro" role="alert">
+        <p>@falha</p>
+        <button type="button" class="neutro" @onclick="CarregarAsync">Tentar de novo</button>
+    </div>
+}
+
+@if (Chamados is null)
 {
     <p class="vazio">Carregando a fila…</p>
 }
 else
 {
-    <div class="fila">
-        <Coluna Titulo="Abertos" Quantidade="Abertos.Count" TextoVazio="Nenhum chamado aguardando.">
-            @foreach (var chamado in Abertos)
-            {
-                <CartaoChamado @key="chamado.Id" Chamado="chamado" AoConfirmar="ExecutarAsync" />
-            }
-        </Coluna>
+    @* Se der erro ao desenhar a fila, o ErrorBoundary mostra o aviso só nesta parte.
+       Sem ele, o erro derrubaria a conexão da aba inteira e a página pararia de responder. *@
+    <ErrorBoundary @ref="limiteDaFila">
+        <ChildContent>
+            <div class="fila" aria-busy="@(carregando ? "true" : "false")">
+                @* Abertos: um bloco para cada prioridade, da mais grave para a mais leve.
+                   Prioridade sem nenhum chamado não aparece. *@
+                <Coluna Titulo="Abertos" Quantidade="Abertos.Count" TextoVazio="Nenhum chamado aguardando.">
+                    @foreach (var grupo in AbertosPorPrioridade)
+                    {
+                        <section class="grupo prioridade-@grupo.Key.ToString().ToLowerInvariant()">
+                            <h3>@grupo.Key.Rotulo() <span class="contagem">@grupo.Count()</span></h3>
+                            <div class="grade">
+                                @foreach (var chamado in grupo)
+                                {
+                                    <CartaoChamado @key="chamado.Id" Chamado="chamado" ResponsavelPadrao="@responsavelPadrao"
+                                                   Desabilitado="executando" AoConfirmar="ExecutarAsync" AoEditar="AbrirEdicao" />
+                                }
+                            </div>
+                        </section>
+                    }
+                </Coluna>
 
-        <Coluna Titulo="Em atendimento" Quantidade="EmAtendimento.Count" TextoVazio="Nenhum chamado em atendimento.">
-            @foreach (var chamado in EmAtendimento)
-            {
-                <CartaoChamado @key="chamado.Id" Chamado="chamado" AoConfirmar="ExecutarAsync" />
-            }
-        </Coluna>
-    </div>
+                @* Em atendimento: todos juntos, sem separar por prioridade. *@
+                <Coluna Titulo="Em atendimento" Classe="em-atendimento" Quantidade="EmAtendimento.Count"
+                        TextoVazio="Nenhum chamado em atendimento.">
+                    <div class="grade">
+                        @foreach (var chamado in EmAtendimento)
+                        {
+                            <CartaoChamado @key="chamado.Id" Chamado="chamado" ResponsavelPadrao="@responsavelPadrao"
+                                           Desabilitado="executando" AoConfirmar="ExecutarAsync" AoEditar="AbrirEdicao" />
+                        }
+                    </div>
+                </Coluna>
+
+                @* Concluídos: resolvidos e cancelados, só para consulta.
+                   Começa fechado para não deixar a tela pesada. *@
+                <Coluna Titulo="Concluídos" Classe="concluidos" ComecaAberta="false" Quantidade="Concluidos.Count"
+                        TextoVazio="Nenhum chamado concluído ainda.">
+                    <div class="grade">
+                        @foreach (var chamado in Concluidos)
+                        {
+                            <CartaoChamado @key="chamado.Id" Chamado="chamado" />
+                        }
+                    </div>
+                </Coluna>
+            </div>
+        </ChildContent>
+        <ErrorContent>
+            <div class="erros aviso-erro" role="alert">
+                <p>A fila não pôde ser exibida. O erro foi registrado no log.</p>
+                <button type="button" class="neutro" @onclick="RecuperarAsync">Tentar de novo</button>
+            </div>
+        </ErrorContent>
+    </ErrorBoundary>
 }
 
 @code {
-    // null = ainda carregando. Mudar estes campos e terminar o evento basta para a tela se atualizar.
-    private IReadOnlyList<ResumoChamado>? chamados;
+    // Nome usado para guardar o último responsável no localStorage do navegador.
+    private const string ChaveResponsavel = "chamados.responsavel";
+
     private string? texto;
+    private Prioridade? prioridade; // null = todas
     private string? mensagem;
     private bool mensagemDeErro;
-        private Prioridade? prioridade; // null = todas
+    private string? falha;
+    private bool carregando;
+    private bool executando;
+    private bool painelAberto;
+    private Guid? painelId;
+    private string? responsavelPadrao;
+    private CancellationTokenSource? cancelamento;
+    private IJSObjectReference? moduloPreferencias;
+    private ErrorBoundary? limiteDaFila;
+
+    // A lista de chamados.
+    // A página é desenhada duas vezes: primeiro no servidor (pré-renderização) e depois com a conexão aberta.
+    // [PersistentState] guarda a lista da primeira vez e reaproveita na segunda, para não buscar duas vezes.
+    // Precisa ser uma propriedade pública para funcionar.
+    [PersistentState]
+    public List<ResumoChamado>? Chamados { get; set; }
+
+    // O filtro de criticidade é aplicado aqui, em cima da lista que já está carregada.
+    private IEnumerable<ResumoChamado> Visiveis
+        => prioridade is null ? Chamados! : Chamados!.Where(c => c.Prioridade == prioridade);
 
     private List<ResumoChamado> Abertos
-        => chamados!.Where(c => c.Status == StatusChamado.Aberto).ToList();
+        => Visiveis.Where(c => c.Status == StatusChamado.Aberto).ToList();
 
     private List<ResumoChamado> EmAtendimento
-        => chamados!.Where(c => c.Status == StatusChamado.EmAtendimento).ToList();
+        => Visiveis.Where(c => c.Status == StatusChamado.EmAtendimento).ToList();
+
+    // Abertos separados por prioridade, da mais grave (Crítica) para a mais leve (Baixa).
+    // GroupBy cria um grupo por prioridade; Key é a prioridade do grupo.
+    private IEnumerable<IGrouping<Prioridade, ResumoChamado>> AbertosPorPrioridade
+        => Abertos.GroupBy(c => c.Prioridade).OrderByDescending(g => g.Key);
+
+    // Resolvidos e cancelados, do mais recente para o mais antigo.
+    private List<ResumoChamado> Concluidos
+        => Visiveis.Where(c => c.Status is StatusChamado.Resolvido or StatusChamado.Cancelado)
+                   .OrderByDescending(c => c.CriadoEm)
+                   .ToList();
 
     protected override async Task OnInitializedAsync()
     {
-        // Com pré-renderização, este método roda duas vezes: uma para montar o HTML inicial
-        // e outra quando a conexão interativa começa. O log mostra as duas.
-        Logger.LogInformation("Atendimento iniciado (interativo: {Interativo})", RendererInfo.IsInteractive);
-        await CarregarAsync();
+        Logger.LogInformation("Atendimento iniciado (interativo: {Interativo}, fila restaurada: {Restaurada})",
+            RendererInfo.IsInteractive, Chamados is not null);
+
+        // Só busca se a lista não veio da pré-renderização.
+        if (Chamados is null)
+        {
+            await CarregarAsync();
+        }
     }
 
-        private async Task CarregarAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // O mesmo ChamadoServico das Razor Pages e da API.
-        var todos = await Servico.ListarAsync(new FiltroChamados(Texto: texto));
+        // O JavaScript só pode ser chamado depois que a página aparece no navegador.
+        // Por isso fica aqui, e só na primeira vez.
+        if (!firstRender)
+        {
+            return;
+        }
 
-        // Filtro de criticidade exata, feito aqui na página com LINQ.
-        chamados = prioridade is null
-            ? todos
-            : todos.Where(c => c.Prioridade == prioridade).ToList();
+        try
+        {
+            moduloPreferencias = await JS.InvokeAsync<IJSObjectReference>("import", "./js/preferencias.js");
+            responsavelPadrao = await moduloPreferencias.InvokeAsync<string?>("ler", ChaveResponsavel);
+            StateHasChanged();
+        }
+        catch (JSDisconnectedException)
+        {
+            // A aba foi fechada no meio da chamada. Não tem mais para quem responder.
+        }
+        catch (JSException ex)
+        {
+            // Erro dentro do JavaScript (arquivo vazio, função com outro nome...).
+            // A página continua funcionando, só não lembra o último responsável.
+            Logger.LogWarning(ex, "Não foi possível ler as preferências do navegador.");
+        }
     }
 
-    private async Task FiltrarPorAsync(Prioridade? escolhida)
+    private async Task CarregarAsync()
     {
-        prioridade = escolhida;
-        await CarregarAsync();
+        // Se ainda tem uma busca rodando, ela é cancelada, porque o resultado dela já não serve.
+        cancelamento?.Cancel();
+        cancelamento?.Dispose();
+        var esta = cancelamento = new CancellationTokenSource();
+
+        carregando = true;
+        falha = null;
+        try
+        {
+            Chamados = [.. await Servico.ListarAsync(new FiltroChamados(Texto: texto), esta.Token)];
+        }
+        catch (OperationCanceledException) when (esta.IsCancellationRequested)
+        {
+            // Normal: outra busca começou ou a página foi fechada.
+            Logger.LogInformation("Busca anterior cancelada.");
+        }
+        catch (Exception ex)
+        {
+            // O usuário vê uma mensagem simples. O erro completo vai para o log.
+            Logger.LogError(ex, "Falha ao carregar a fila.");
+            falha = "Não foi possível carregar a fila agora. Os dados na tela podem estar desatualizados.";
+        }
+        finally
+        {
+            // Só a busca mais recente tira o aviso de "Atualizando".
+            if (esta == cancelamento)
+            {
+                carregando = false;
+            }
+        }
     }
+
+    private void FiltrarPor(Prioridade? escolhida) => prioridade = escolhida;
 
     private async Task ExecutarAsync(PedidoTransicao pedido)
     {
+        // Bloqueia os botões dos cartões até terminar.
+        executando = true;
         try
         {
             var chamado = pedido.Tipo switch
@@ -111,10 +261,15 @@ else
             };
 
             Avisar($"\"{chamado.Titulo}\" agora está {chamado.Status.Rotulo().ToLowerInvariant()}.", erro: false);
+
+            if (pedido.Tipo == TipoTransicao.Iniciar)
+            {
+                await LembrarResponsavelAsync(pedido.Texto.Trim());
+            }
         }
         catch (TransicaoInvalidaException ex)
         {
-            // Ex.: outro atendente agiu antes. A fila é recarregada logo abaixo.
+            // Outra pessoa mudou o chamado antes.
             Avisar($"O chamado já está {ex.Atual.Rotulo().ToLowerInvariant()}. A fila foi atualizada.", erro: true);
         }
         catch (ChamadoNaoEncontradoException)
@@ -123,9 +278,53 @@ else
         }
         catch (ArgumentException ex)
         {
+            // Texto recusado pelas regras do Chamado.
             Avisar(ex.Message, erro: true);
         }
+        finally
+        {
+            executando = false;
+        }
 
+        // Recarrega a fila e avisa o resumo do cabeçalho que os totais mudaram.
+        await CarregarAsync();
+        await Estado.AtualizarAsync();
+    }
+
+    private async Task LembrarResponsavelAsync(string nome)
+    {
+        responsavelPadrao = nome;
+        if (moduloPreferencias is not null)
+        {
+            await moduloPreferencias.InvokeVoidAsync("gravar", ChaveResponsavel, nome);
+        }
+    }
+
+    private void AbrirNovo() => AbrirPainel(null);
+
+    private void AbrirEdicao(Guid id) => AbrirPainel(id);
+
+    private void AbrirPainel(Guid? id)
+    {
+        painelId = id;
+        painelAberto = true;
+        mensagem = null;
+    }
+
+    private void FecharPainel() => painelAberto = false;
+
+    private async Task AoSalvarAsync(ResumoChamado salvo)
+    {
+        Avisar(painelId is null ? $"\"{salvo.Titulo}\" foi aberto." : $"\"{salvo.Titulo}\" foi salvo.", erro: false);
+        painelAberto = false;
+        await CarregarAsync();
+        await Estado.AtualizarAsync();
+    }
+
+    private async Task RecuperarAsync()
+    {
+        // Tira o ErrorBoundary do estado de erro e tenta carregar de novo.
+        limiteDaFila?.Recover();
         await CarregarAsync();
     }
 
@@ -133,5 +332,24 @@ else
     {
         mensagem = texto;
         mensagemDeErro = erro;
+    }
+
+    // Roda quando a aba é fechada ou o usuário sai da página.
+    public async ValueTask DisposeAsync()
+    {
+        cancelamento?.Cancel();
+        cancelamento?.Dispose();
+
+        if (moduloPreferencias is not null)
+        {
+            try
+            {
+                await moduloPreferencias.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // A conexão já caiu. O navegador libera o módulo sozinho.
+            }
+        }
     }
 }

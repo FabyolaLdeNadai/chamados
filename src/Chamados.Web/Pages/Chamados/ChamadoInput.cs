@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Chamados.Domain;
+using Chamados.Web.Validacao;
 
 namespace Chamados.Web.Pages.Chamados;
 
@@ -14,8 +15,8 @@ public sealed class ChamadoInput
     [Required(ErrorMessage = "Informe o título.")]
     [StringLength(Chamado.TamanhoMaximoTitulo, MinimumLength = 5,
         ErrorMessage = "O título deve ter entre {2} e {1} caracteres.")]
+    [TextoSignificativo]
     public string Titulo { get; set; } = string.Empty;
-
     [Display(Name = "Prioridade")]
     [Required(ErrorMessage = "Escolha a prioridade.")]
     public Prioridade Prioridade { get; set; } = Prioridade.Media;
