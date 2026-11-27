@@ -11,7 +11,7 @@
 <h1>Atendimento</h1>
 <p class="apoio">Fila interativa: abrir, editar, iniciar, resolver e cancelar sem recarregar a página.</p>
 
-<div class="barra-fila">
+<div class="barra-fila" hidden="@painelAberto">
     <div class="linha">
         <label class="crescer">
             Buscar
@@ -63,7 +63,11 @@
     </div>
 }
 
-@if (Chamados is null)
+@* Enquanto o formulário está aberto, a fila fica escondida para a pessoa focar só no chamado. *@
+@if (painelAberto)
+{
+}
+else if (Chamados is null)
 {
     <p class="vazio">Carregando a fila…</p>
 }

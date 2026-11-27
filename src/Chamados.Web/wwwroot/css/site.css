@@ -318,3 +318,6 @@ input.invalid, select.invalid, textarea.invalid, input[aria-invalid="true"] { bo
 /* As duas tabelas (por status e por prioridade), lado a lado */
 .tabelas-indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; align-items: start; }
 .tabela caption { text-align: left; font-weight: 700; padding: 0 0 .5rem; }
+
+/* O atributo hidden sempre esconde, mesmo em elementos que têm display definido no CSS (como a .barra-fila). */
+[hidden] { display: none !important; }
