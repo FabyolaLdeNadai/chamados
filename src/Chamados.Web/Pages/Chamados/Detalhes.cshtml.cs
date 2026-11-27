@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Chamados.Domain;
 using Chamados.Web.Apresentacao;
 using Microsoft.AspNetCore.Mvc;
@@ -65,6 +65,13 @@ public sealed class DetalhesModel(ChamadoServico servico) : PageModel
                 ModelState.AddModelError(string.Empty,
                     $"O chamado está {ex.Atual.Rotulo().ToLowerInvariant()} e não pode passar para " +
                     $"{ex.Pretendido.Rotulo().ToLowerInvariant()}. A página foi atualizada.");
+            }
+            catch (ConcorrenciaException)
+            {
+                // O banco recusou a gravação porque outra pessoa alterou o chamado no mesmo instante.
+                // A página é recarregada logo abaixo, então a pessoa vê como o chamado ficou.
+                ModelState.AddModelError(string.Empty,
+                    "Outra pessoa alterou este chamado ao mesmo tempo. A página foi atualizada; tente de novo.");
             }
             catch (ArgumentException ex)
             {

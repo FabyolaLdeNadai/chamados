@@ -1,4 +1,5 @@
-# Requisições da API JSON. As páginas (formulários) são testadas no navegador.
+﻿# Exemplos de requisições da API. As telas (formulários) são testadas no navegador.
+# No VS Code, com a extensão REST Client, aparece "Send Request" em cima de cada bloco.
 @base = http://localhost:5249
 
 ### Lista todos, ordenados por prioridade
@@ -7,10 +8,13 @@ GET {{base}}/api/chamados
 ### Filtros combinados
 GET {{base}}/api/chamados?status=Aberto&prioridadeMinima=Alta
 
+### Ordenação: Prioridade, MaisRecentes, MaisAntigos ou Titulo
+GET {{base}}/api/chamados?ordem=Titulo
+
 ### Estatísticas
 GET {{base}}/api/chamados/estatisticas
 
-### Abre um chamado pela API (o mesmo ChamadoServico do formulário)
+### Abre um chamado pela API (usa o mesmo ChamadoServico do formulário)
 POST {{base}}/api/chamados
 Content-Type: application/json
 
@@ -19,7 +23,16 @@ Content-Type: application/json
   "prioridade": "Alta"
 }
 
-### Prioridade inexistente: o domínio recusa e o filtro responde 400 (Problem Details)
+### Título inválido: a validação automática responde 400 com os erros por campo
+POST {{base}}/api/chamados
+Content-Type: application/json
+
+{
+  "titulo": "!!!!!!",
+  "prioridade": "Alta"
+}
+
+### Prioridade que não existe: responde 400
 POST {{base}}/api/chamados
 Content-Type: application/json
 
@@ -28,8 +41,11 @@ Content-Type: application/json
   "prioridade": 99
 }
 
-### Id usado pelas requisições abaixo: copie da listagem
+### Id usado pelas requisições abaixo: copie um da listagem
 @id = 00000000-0000-0000-0000-000000000000
+
+### Detalhe com histórico
+GET {{base}}/api/chamados/{{id}}
 
 ### Inicia atendimento: use o Id de um chamado Aberto
 POST {{base}}/api/chamados/{{id}}/atendimento
@@ -55,7 +71,7 @@ Content-Type: application/json
   "motivo": "Aberto em duplicidade"
 }
 
-### Edição com concorrência otimista (Módulo 4): copie id e versao de um chamado da listagem
+### Edição com controle de versão: copie id e versao de um chamado da listagem
 @versao = 1
 PUT {{base}}/api/chamados/{{id}}
 Content-Type: application/json
@@ -68,3 +84,6 @@ Content-Type: application/json
 }
 
 ### Repita o PUT acima sem mudar @versao: a segunda resposta é 409 (versão desatualizada)
+
+### Documentação da API (só em desenvolvimento)
+GET {{base}}/openapi/v1.json

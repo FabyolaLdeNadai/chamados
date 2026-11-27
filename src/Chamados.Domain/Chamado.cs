@@ -1,4 +1,4 @@
-namespace Chamados.Domain;
+﻿namespace Chamados.Domain;
 
 /// <summary>
 /// Solicitação de serviço registrada no sistema.
@@ -25,6 +25,14 @@ public sealed class Chamado
         Descricao = ValidarDescricao(descricao);
         Prioridade = ValidarPrioridade(prioridade);
         CriadoEm = criadoEm ?? DateTimeOffset.UtcNow;
+    }
+
+    // Construtor usado só pelo Entity Framework Core para montar um chamado lido do banco.
+    // É privado para ninguém criar um chamado "vazio" pelo código. Os valores chegam das colunas,
+    // que já foram validados quando o chamado foi criado pela primeira vez.
+    private Chamado()
+    {
+        Titulo = string.Empty;
     }
 
     public Guid Id { get; } = Guid.NewGuid();

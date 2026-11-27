@@ -1,4 +1,4 @@
-using Chamados.Domain;
+﻿using Chamados.Domain;
 
 namespace Chamados.Web;
 
@@ -10,6 +10,13 @@ public static class SementeDados
         // ChamadoServico é Scoped: fora de uma requisição, é preciso criar um escopo.
         await using var escopo = services.CreateAsyncScope();
         var servico = escopo.ServiceProvider.GetRequiredService<ChamadoServico>();
+
+        // Agora os dados ficam guardados no banco depois de reiniciar.
+        // Sem esta verificação, cada vez que a aplicação iniciasse, os exemplos seriam criados de novo (duplicados).
+        if ((await servico.ListarPaginaAsync(FiltroChamados.Todos, 1, 1, cancellationToken)).TotalItens > 0)
+        {
+            return;
+        }
 
         await servico.AbrirAsync(new NovoChamado("Trocar lâmpada do corredor", Prioridade.Baixa), cancellationToken);
 

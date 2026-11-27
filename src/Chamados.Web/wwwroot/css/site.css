@@ -309,3 +309,12 @@ input.invalid, select.invalid, textarea.invalid, input[aria-invalid="true"] { bo
     .barra-fila .linha > button { flex: 1; }
     .tabela { display: block; overflow-x: auto; }
 }
+/* ========== Indicadores (/indicadores) ========== */
+
+/* Cartões do total e do tempo médio, lado a lado */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.indicadores .numero { font-size: 2.5rem; font-weight: 800; color: var(--roxo); margin: .25rem 0; line-height: 1.1; }
+
+/* As duas tabelas (por status e por prioridade), lado a lado */
+.tabelas-indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; align-items: start; }
+.tabela caption { text-align: left; font-weight: 700; padding: 0 0 .5rem; }

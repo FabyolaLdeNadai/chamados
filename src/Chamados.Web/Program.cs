@@ -1,7 +1,8 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 using Chamados.Domain;
+using Chamados.Infra;
 using Chamados.Web;
 using Chamados.Web.Api;
 using Chamados.Web.Components;
@@ -23,18 +24,23 @@ builder.Services.AddOptions<SimulacaoOptions>()
 // Relógio do sistema. Fica como serviço para os testes poderem usar um relógio falso.
 builder.Services.AddSingleton(TimeProvider.System);
 
-// Repositório: onde os chamados ficam guardados (por enquanto, na memória).
-// Singleton = uma instância só para a aplicação inteira, senão cada requisição teria uma lista vazia.
+// Banco de dados: EF Core com SQLite.
+// O endereço do banco (string de conexão) vem do appsettings.json, nunca escrito direto no código.
+// Em produção, ele viria de uma variável de ambiente ou de um cofre de segredos.
+var stringDeConexao = builder.Configuration.GetConnectionString("Chamados")
+    ?? throw new InvalidOperationException("Configure ConnectionStrings:Chamados.");
+builder.Services.AddPersistenciaChamados(stringDeConexao);
+
+// O repositório que o resto da aplicação usa é o do banco.
+// Se a simulação estiver ligada (atraso ou falhas, só em desenvolvimento),
+// ele é "embrulhado" pelo RepositorioSimulado, que acrescenta isso por fora.
 builder.Services.AddSingleton<IChamadoRepositorio>(sp =>
 {
-    var simulacao = sp.GetRequiredService<IOptions<SimulacaoOptions>>().Value;
-    IChamadoRepositorio repositorio = new RepositorioChamadosEmMemoria(
-        sp.GetRequiredService<TimeProvider>(),
-        TimeSpan.FromMilliseconds(simulacao.LatenciaMs));
+    IChamadoRepositorio repositorio = sp.GetRequiredService<RepositorioChamadosEf>();
 
-    // Se a simulação de falha estiver ligada, "embrulha" o repositório real num que falha de vez em quando.
-    return simulacao.FalhaNaListagemACada > 0
-        ? new RepositorioComFalhaSimulada(repositorio, simulacao.FalhaNaListagemACada)
+    var simulacao = sp.GetRequiredService<IOptions<SimulacaoOptions>>().Value;
+    return simulacao.LatenciaMs > 0 || simulacao.FalhaNaListagemACada > 0
+        ? new RepositorioSimulado(repositorio, sp.GetRequiredService<TimeProvider>(), simulacao)
         : repositorio;
 });
 
@@ -66,11 +72,25 @@ builder.Services.AddRazorComponents()
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+// API: valida sozinha os dados recebidos (pelos atributos [Required], [StringLength]...)
+// e gera a documentação da API em /openapi/v1.json.
+builder.Services.AddValidation();
+builder.Services.AddOpenApi();
+
+// Cliente para a própria API, usado pela página /indicadores.
+// O endereço da API vem da configuração (Api:UrlBase).
+builder.Services.AddHttpClient<ChamadosApiCliente>(cliente =>
+    cliente.BaseAddress = new Uri(builder.Configuration["Api:UrlBase"]
+        ?? throw new InvalidOperationException("Configure Api:UrlBase.")));
+
 var app = builder.Build();
 
-// Em desenvolvimento, cria alguns chamados de exemplo para a tela não começar vazia.
+// Em desenvolvimento: cria ou atualiza o banco (aplica as migrations) e,
+// se ele estiver vazio, coloca alguns chamados de exemplo.
+// Em produção, as migrations seriam aplicadas por um script revisado, não ao iniciar a aplicação.
 if (app.Environment.IsDevelopment())
 {
+    await app.Services.AplicarMigrationsAsync();
     await SementeDados.PopularAsync(app.Services);
 }
 
@@ -125,10 +145,13 @@ app.MapRazorComponents<App>()
 
 app.MapGet("/api/status", () => Enum.GetNames<StatusChamado>());
 
-// Informações do ambiente só em desenvolvimento.
-// Em produção, mostrar a versão do .NET ajudaria um atacante a procurar falhas conhecidas.
+// Só em desenvolvimento:
+// - a documentação da API (publicar isso em produção tem que ser uma decisão consciente);
+// - as informações do ambiente (mostrar a versão do .NET ajudaria um atacante a procurar falhas conhecidas).
 if (app.Environment.IsDevelopment())
 {
+    app.MapOpenApi();
+
     app.MapGet("/api/ambiente", (IHostEnvironment env) => new
     {
         env.EnvironmentName,

@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Os mesmos pacotes de teste do Chamados.Domain.Tests (xUnit). -->
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <!-- Deixa o "using Xunit;" valendo em todos os arquivos, sem precisar escrever. -->
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Testa a Infra (e, através dela, usa o Domain e o EF Core com SQLite). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Chamados.Infra\Chamados.Infra.csproj" />
+  </ItemGroup>
+
+</Project>
