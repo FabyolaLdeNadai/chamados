@@ -125,3 +125,61 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--roxo); outl
 .pagina-erro { max-width: 560px; }
 .pagina-erro .codigo-http { font-size: 4rem; font-weight: 800; color: var(--roxo); margin: 0; line-height: 1; }
 .pagina-erro code { word-break: break-all; }
+
+/* ---------- Módulo 5 · Blazor ---------- */
+.topo nav a.active { color: #fff; font-weight: 700; text-decoration: none; border-bottom: 2px solid #b8a6ff; }
+
+/* Barra de busca e filtro, numa caixa só */
+.barra-fila {
+    display: grid; gap: .75rem; margin: 1rem 0 1.25rem; padding: 1rem 1.25rem;
+    background: var(--papel); border: 1px solid var(--linha); border-radius: 10px;
+}
+.barra-fila .linha { display: flex; align-items: end; gap: .75rem; }
+.barra-fila label { display: grid; gap: .2rem; font-size: .9rem; font-weight: 600; }
+.barra-fila .crescer { flex: 1; }
+
+/* Filtro por criticidade: botões em forma de pílula */
+.filtro-prioridade { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .9rem; }
+.filtro-prioridade > span { font-weight: 600; margin-right: .25rem; }
+.filtro-prioridade button {
+    padding: .25rem .8rem; border-radius: 999px; font-size: .85rem;
+    background: #fff; color: var(--tinta) !important; border: 1px solid var(--linha);
+}
+.filtro-prioridade button:hover { background: #f1eee7; }
+.filtro-prioridade button.ativo { background: var(--tinta); color: #fff !important; border-color: var(--tinta); }
+
+/* As duas colunas lado a lado, cada uma numa área própria */
+.fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; align-items: start; }
+.coluna {
+    display: grid; gap: .75rem; padding: 1rem;
+    background: #ece8df; border-radius: 12px; border-top: 5px solid var(--roxo);
+}
+.fila > .coluna:nth-child(2) { border-top-color: #d9822b; }
+.coluna > header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: .6rem; border-bottom: 1px solid #d6d0c4;
+}
+.coluna h2 { margin: 0; font-size: 1.1rem; }
+.coluna .vazio { margin: .5rem 0; text-align: center; }
+.contagem { min-width: 2rem; padding: .1rem .6rem; border-radius: 999px; background: var(--tinta); color: #fff; font-weight: 700; text-align: center; }
+
+/* Cada chamado num cartão branco, com uma faixa colorida pela prioridade */
+.cartao-fila {
+    display: grid; gap: .6rem; padding: .9rem 1rem;
+    background: var(--papel); border: 1px solid var(--linha); border-left: 5px solid #bdb7aa;
+    border-radius: 8px; box-shadow: 0 1px 2px rgba(30, 26, 46, .06);
+}
+.cartao-fila.prioridade-critica { border-left-color: #b42318; }
+.cartao-fila.prioridade-alta    { border-left-color: #d9822b; }
+.cartao-fila.prioridade-media   { border-left-color: #c9a227; }
+.cartao-fila.prioridade-baixa   { border-left-color: #8a8597; }
+.cartao-fila > header { display: flex; align-items: start; justify-content: space-between; gap: .75rem; }
+.cartao-fila > header a { font-weight: 600; }
+.cartao-fila p { margin: 0; font-size: .85rem; }
+.cartao-fila label { display: grid; gap: .2rem; font-size: .9rem; font-weight: 600; }
+.cartao-fila .acoes { gap: .5rem; }
+.cartao-fila .acoes button { padding: .35rem .8rem; font-size: .9rem; }
+
+.aviso-erro { padding: .75rem 1rem; background: #fdecea; color: var(--erro); border-left: 4px solid var(--erro); border-radius: 4px; }
+.contador .numero { font-size: 3rem; font-weight: 800; color: var(--roxo); margin: 0; line-height: 1; }
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0 0; padding: .75rem 1.5rem; background: #fdecea; color: var(--erro); border-top: 2px solid var(--erro); z-index: 1000; }

@@ -6,6 +6,7 @@ using Chamados.Web;
 using Chamados.Web.Api;
 using Chamados.Web.Configuracao;
 using Microsoft.Extensions.Options;
+using Chamados.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,8 @@ builder.Services.AddRazorPages()
         mensagens.SetValueMustNotBeNullAccessor(_ => "Preencha este campo.");
     });
 builder.Services.AddProblemDetails();
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -79,12 +82,15 @@ app.UseWhen(
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseAntiforgery();
 
 // ============ 3. Endpoints: quem responde a cada rota ============
 
 app.MapStaticAssets();
 app.MapRazorPages().WithStaticAssets();
 app.MapApiChamados();
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
 
 app.MapGet("/api/status", () => Enum.GetNames<StatusChamado>());
 
