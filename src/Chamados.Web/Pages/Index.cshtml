@@ -1,23 +1,101 @@
-@page
+﻿@page
 @model IndexModel
+@using global::Chamados.Web.Seguranca
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Autorizacao
 @{
     ViewData["Title"] = "Painel";
+
+    // Nome para a saudação: a parte do e-mail antes do @ (ana@chamados.local vira "Ana").
+    var nome = User.Identity?.Name?.Split('@')[0] ?? "";
+    nome = nome.Length > 0 ? char.ToUpperInvariant(nome[0]) + nome[1..] : "pessoa";
+
+    // Os atalhos seguem as mesmas políticas das páginas (mostrar não dá acesso: só evita o clique inútil).
+    var podeAtender = (await Autorizacao.AuthorizeAsync(User, Politicas.Atender)).Succeeded;
+    var podeVerIndicadores = (await Autorizacao.AuthorizeAsync(User, Politicas.VerIndicadores)).Succeeded;
+
+    var estatisticas = Model.Estatisticas;
+    var abertos = estatisticas.PorStatus.GetValueOrDefault(StatusChamado.Aberto);
+    var emAtendimento = estatisticas.PorStatus.GetValueOrDefault(StatusChamado.EmAtendimento);
+
+    // <progress> não aceita máximo 0; com a base vazia, usa 1 para as barras ficarem zeradas.
+    var maximoDasBarras = Math.Max(estatisticas.Total, 1);
 }
 
-<h1>Painel</h1>
-<p class="apoio">@Model.Estatisticas.Total chamados registrados.</p>
+@* Faixa de boas-vindas: saudação, resumo do dia e o mascote *@
+<section class="boas-vindas-painel">
+    <div>
+        <p class="saudacao">Olá, @nome!</p>
+        <h1>Painel da obra</h1>
+        <p class="apoio">
+            @abertos abertos e @emAtendimento em atendimento, de @estatisticas.Total chamados registrados.
+        </p>
+    </div>
+    <partial name="_Tijolinho" />
+</section>
 
-<section class="cartoes">
-    @foreach (var (status, quantidade) in Model.Estatisticas.PorStatus)
+@* Atalhos para as telas mais usadas *@
+<nav class="atalhos" aria-label="Atalhos">
+    <a class="botao" asp-page="/Chamados/Novo">+ Novo chamado</a>
+    <a class="atalho" asp-page="/Chamados/Index">Ver lista</a>
+    @if (podeAtender)
     {
-        <a class="cartao" asp-page="/Chamados/Index" asp-route-status="@status">
+        <a class="atalho" href="/atendimento">Atendimento</a>
+    }
+    @if (podeVerIndicadores)
+    {
+        <a class="atalho" href="/indicadores">Indicadores</a>
+    }
+</nav>
+
+@* Um cartão por status. Clicar abre a lista já filtrada. *@
+<h2>Chamados por status</h2>
+<section class="cartoes">
+    @foreach (var (status, quantidade) in estatisticas.PorStatus)
+    {
+        <a class="cartao @ClasseDoStatus(status)" asp-page="/Chamados/Index" asp-route-status="@status">
             <selo valor="@status" />
             <strong>@quantidade</strong>
         </a>
     }
 </section>
 
-<p class="apoio">
-    Tempo médio de resolução:
-    @(Model.Estatisticas.TempoMedioResolucao?.Duracao() ?? "sem chamados resolvidos")
-</p>
+@* Linha de baixo: tempo médio e distribuição por prioridade *@
+<section class="resumo-painel">
+    <article class="cartao-info">
+        <h2>Tempo médio de resolução</h2>
+        <p class="numero-grande">@(estatisticas.TempoMedioResolucao?.Duracao() ?? "—")</p>
+        <p class="apoio">
+            @(estatisticas.TempoMedioResolucao is null
+                ? "Ainda não há chamados resolvidos."
+                : "Da abertura até a resolução.")
+        </p>
+    </article>
+
+    <article class="cartao-info">
+        <h2>Chamados por prioridade</h2>
+        <ul class="barras">
+            @* Da mais urgente para a menos urgente (Crítica = 4 ... Baixa = 1) *@
+            @foreach (var (prioridade, quantidade) in estatisticas.PorPrioridade.OrderByDescending(p => p.Key))
+            {
+                <li>
+                    <selo valor="@prioridade" />
+                    @* <progress> desenha a barra sem precisar de style="" (o Passo 9 bloqueia estilos no HTML). *@
+                    <progress value="@quantidade" max="@maximoDasBarras">@quantidade</progress>
+                    <strong>@quantidade</strong>
+                </li>
+            }
+        </ul>
+    </article>
+</section>
+
+@functions {
+    // Classe CSS de cada status: define a cor da linha no topo do cartão.
+    private static string ClasseDoStatus(StatusChamado status) => status switch
+    {
+        StatusChamado.Aberto => "status-aberto",
+        StatusChamado.EmAtendimento => "status-ematendimento",
+        StatusChamado.Resolvido => "status-resolvido",
+        _ => "status-cancelado",
+    };
+}

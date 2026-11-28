@@ -1,13 +1,27 @@
-@page
+﻿@page
 @model IndexModel
 @{
     ViewData["Title"] = "Chamados";
     var pagina = Model.Resultado;
 }
 
-<h1>Chamados</h1>
+@* Cabeçalho: título e total à esquerda, botão de novo chamado à direita *@
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Chamados</h1>
+        <p class="apoio">
+            @pagina.TotalItens @(pagina.TotalItens == 1 ? "chamado encontrado" : "chamados encontrados")
+            @if (pagina.TotalPaginas > 1)
+            {
+                <text>· página @pagina.Numero de @pagina.TotalPaginas</text>
+            }
+        </p>
+    </div>
+    <a class="botao" asp-page="./Novo">+ Novo chamado</a>
+</div>
 
-<form method="get" class="filtros">
+@* Filtros dentro de um cartão. method="get": os filtros vão para a URL e o link pode ser compartilhado. *@
+<form method="get" class="filtros cartao-filtros">
     <label>
         Status
         <select asp-for="Status" asp-items="Rotulos.OpcoesStatus()">
@@ -29,38 +43,44 @@
         <input asp-for="Texto" type="search" placeholder="título ou descrição" />
     </label>
     @* Sem campo "pagina": filtrar de novo sempre volta para a página 1. *@
-    <button type="submit">Filtrar</button>
-    <a asp-page="./Index">Limpar</a>
+    <div class="botoes-filtro">
+        <button type="submit">Filtrar</button>
+        <a class="atalho" asp-page="./Index">Limpar</a>
+    </div>
 </form>
 
 @if (pagina.TotalItens == 0)
 {
-    <p class="vazio">Nenhum chamado encontrado com esses filtros.</p>
+    @* Lista vazia: o mascote avisa em vez de mostrar uma tabela sem linhas *@
+    <section class="lista-vazia">
+        <partial name="_Tijolinho" />
+        <p><strong>Nenhum chamado por aqui.</strong></p>
+        <p class="apoio">Tente mudar os filtros ou clique em Limpar.</p>
+    </section>
 }
 else
 {
-    <p class="apoio">
-        @pagina.TotalItens @(pagina.TotalItens == 1 ? "chamado" : "chamados") ·
-        página @pagina.Numero de @pagina.TotalPaginas
-    </p>
-
-    <table class="tabela">
-        <thead>
-            <tr><th>Título</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Aberto em</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var chamado in pagina.Itens)
-            {
-                <tr>
-                    <td><a asp-page="./Detalhes" asp-route-id="@chamado.Id">@chamado.Titulo</a></td>
-                    <td><selo valor="@chamado.Prioridade" /></td>
-                    <td><selo valor="@chamado.Status" /></td>
-                    <td>@(chamado.Responsavel ?? "—")</td>
-                    <td>@chamado.CriadoEm.DataHora()</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    @* A caixa arredonda os cantos e deixa a tabela rolar para o lado em telas estreitas *@
+    <div class="caixa-tabela">
+        <table class="tabela tabela-lista">
+            <thead>
+                <tr><th>Título</th><th>Prioridade</th><th>Status</th><th>Responsável</th><th>Aberto em</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var chamado in pagina.Itens)
+                {
+                    @* A classe da prioridade pinta a faixinha no começo da linha *@
+                    <tr class="@ClasseDaPrioridade(chamado.Prioridade)">
+                        <td><a class="titulo-chamado" asp-page="./Detalhes" asp-route-id="@chamado.Id">@chamado.Titulo</a></td>
+                        <td><selo valor="@chamado.Prioridade" /></td>
+                        <td><selo valor="@chamado.Status" /></td>
+                        <td class="@(chamado.Responsavel is null ? "apoio" : null)">@(chamado.Responsavel ?? "—")</td>
+                        <td class="apoio">@chamado.CriadoEm.DataHora()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
     @if (pagina.TotalPaginas > 1)
     {
@@ -86,4 +106,15 @@ else
             }
         </nav>
     }
+}
+
+@functions {
+    // Classe CSS de cada prioridade: define a cor da faixinha da linha.
+    private static string ClasseDaPrioridade(Prioridade prioridade) => prioridade switch
+    {
+        Prioridade.Critica => "prioridade-critica",
+        Prioridade.Alta => "prioridade-alta",
+        Prioridade.Media => "prioridade-media",
+        _ => "prioridade-baixa",
+    };
 }

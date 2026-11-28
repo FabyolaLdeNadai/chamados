@@ -1,4 +1,4 @@
-/* Folha de estilo do sistema Chamados.
+﻿/* Folha de estilo do sistema Chamados.
    Um arquivo só, sem framework. Serve tanto para as Razor Pages quanto para as páginas Blazor.
    Organizado por partes da tela, de cima para baixo. */
 
@@ -321,3 +321,263 @@ input.invalid, select.invalid, textarea.invalid, input[aria-invalid="true"] { bo
 
 /* O atributo hidden sempre esconde, mesmo em elementos que têm display definido no CSS (como a .barra-fila). */
 [hidden] { display: none !important; }
+
+/* ========== Módulo 8 · Sessão e login ========== */
+
+/* Nome da pessoa conectada e o botão Sair, no canto do cabeçalho */
+.sessao { display: flex; align-items: center; gap: .5rem; margin: 0; color: #e6e1ff; font-size: .9rem; }
+.topo .sessao button.link { color: #fff !important; margin: 0; }
+
+/* Formulário de login centralizado e estreito */
+.entrada { max-width: 420px; margin: 2rem auto; }
+.entrada form { display: grid; gap: .5rem; }
+
+/* Texto digitado pelo usuário: respeita as quebras de linha e não estoura a largura */
+.texto-livre { white-space: pre-line; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) { .sessao { width: 100%; justify-content: flex-end; } }
+
+/* Aviso abaixo do login: como conseguir uma conta */
+.aviso-conta { margin-top: 1rem; padding: .75rem 1rem; border-left: 4px solid var(--roxo); background: var(--papel); border-radius: 6px; font-size: .9rem; }
+.aviso-conta p { margin: .25rem 0 0; color: #555; }
+
+
+/* ==========================================================
+   Tema "Canteiro de obras": modo claro e modo escuro
+   Fica no fim do arquivo de propósito: no CSS, a regra que vem por último ganha.
+   Obs.: --roxo e --roxo-escuro mantêm o nome antigo, mas agora guardam a cor
+   principal (azul). Na reforma visual final elas serão renomeadas.
+   ========================================================== */
+
+/* ----- Modo claro (padrão) ----- */
+:root {
+    --tinta: #2b2118;       /* texto principal: marrom bem escuro */
+    --apoio: #6b5f52;       /* texto secundário */
+    --fundo: #fbf6e9;       /* fundo creme */
+    --papel: #fffdf7;       /* cartões e formulários */
+    --linha: #eadfc6;       /* bordas */
+    --roxo: #1d5fa8;        /* cor principal: azul macacão (botões e links) */
+    --roxo-escuro: #154679;
+    --amarelo: #f5b700;     /* amarelo capacete: destaques */
+    --asfalto: #23262b;     /* fundo do cabeçalho */
+    /* Faixa diagonal amarela e preta, como as de obra */
+    --faixa: repeating-linear-gradient(45deg, var(--amarelo) 0 14px, var(--asfalto) 14px 28px);
+}
+
+/* Cabeçalho cor de asfalto com a faixa de obra embaixo */
+.topo { background: var(--asfalto); border-bottom: 6px solid transparent; border-image: var(--faixa) 6; }
+.topo .marca::before { content: "\1F6A7  "; } /* emoji de obra antes do nome */
+.topo nav a.active { border-bottom-color: var(--amarelo); }
+
+/* Cantos mais arredondados deixam tudo mais fofinho */
+button, .botao, input, select, textarea { border-radius: 10px; }
+.cartao-acao { border-radius: 16px; box-shadow: 0 6px 18px rgba(43, 33, 24, .08); }
+.aviso-conta { border-left-color: var(--amarelo); }
+.aviso-conta p { color: var(--apoio); }
+
+/* Botão do tema no cabeçalho: mostra a lua no modo claro e o sol no modo escuro */
+.tema { background: rgba(255, 255, 255, .1); color: #fff !important; padding: .3rem .6rem; border-radius: 999px; font-size: 1rem; line-height: 1; }
+.tema:hover { background: rgba(255, 255, 255, .2); }
+.tema .ir-claro { display: none; }
+[data-tema="escuro"] .tema .ir-escuro { display: none; }
+[data-tema="escuro"] .tema .ir-claro { display: inline; }
+
+/* ----- Tela de login com o mascote ----- */
+.entrada { max-width: 440px; }
+.boas-vindas { text-align: center; }
+.mascote { display: block; width: 150px; height: auto; margin: 0 auto .25rem; animation: pulinho 2.4s ease-in-out infinite; }
+@keyframes pulinho { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+/* Quem configurou o sistema para ter menos animação vê o mascote parado */
+@media (prefers-reduced-motion: reduce) { .mascote { animation: none; } }
+
+/* Balão de fala com a pontinha para cima, apontando para o mascote */
+.balao { position: relative; display: inline-block; margin: .25rem 0 1rem; padding: .5rem .9rem; background: var(--amarelo); color: #2b2118; border-radius: 14px; font-weight: 600; }
+.balao::after { content: ""; position: absolute; top: -8px; left: 50%; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--amarelo); }
+
+/* Faixa de obra no topo do cartão de login */
+.entrada .cartao-acao { position: relative; overflow: hidden; padding-top: 1.5rem; }
+.entrada .cartao-acao::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--faixa); }
+
+/* ----- Modo escuro ----- */
+/* Só troca os valores das variáveis: tudo que usa var(...) muda junto. */
+[data-tema="escuro"] {
+    --tinta: #f1ece2;
+    --apoio: #b9b1a3;
+    --fundo: #17181b;
+    --papel: #222429;
+    --linha: #3a3d44;
+    --roxo: #2f74c0;
+    --roxo-escuro: #255d9b;
+    --asfalto: #0f1012;
+    --erro: #ff8a7a;
+    --ok: #6fd39b;
+    --laranja: #f0a35e;
+    color-scheme: dark;     /* barras de rolagem e campos nativos também ficam escuros */
+}
+
+/* Partes que tinham cor clara escrita direto (sem variável) */
+[data-tema="escuro"] a { color: #7db8f5; }
+[data-tema="escuro"] input, [data-tema="escuro"] select, [data-tema="escuro"] textarea { background: var(--papel); color: var(--tinta); border-color: var(--linha); }
+[data-tema="escuro"] button.secundario, [data-tema="escuro"] button.neutro, [data-tema="escuro"] .filtro-prioridade button { background: var(--papel); }
+[data-tema="escuro"] button.neutro:hover, [data-tema="escuro"] .filtro-prioridade button:hover { background: #2c2f35; }
+[data-tema="escuro"] button.secundario:hover { background: #3a2422; }
+[data-tema="escuro"] .filtro-prioridade button.ativo, [data-tema="escuro"] .contagem { background: var(--amarelo); color: #1b1b1b !important; border-color: var(--amarelo); }
+[data-tema="escuro"] .tabela th, [data-tema="escuro"] .selo, [data-tema="escuro"] .selo-cancelado { background: #2c2f35; }
+[data-tema="escuro"] .painel, [data-tema="escuro"] .coluna { background: #1d1f23; }
+[data-tema="escuro"] .cartao-acao { box-shadow: none; }
+
+/* Selos de status e prioridade: fundo transparente com o texto colorido */
+[data-tema="escuro"] .selo-aberto { background: rgba(125, 184, 245, .15); color: #9cc8f7; }
+[data-tema="escuro"] .selo-ematendimento, [data-tema="escuro"] .selo-alta { background: rgba(240, 163, 94, .15); color: var(--laranja); }
+[data-tema="escuro"] .selo-resolvido { background: rgba(111, 211, 155, .15); color: var(--ok); }
+[data-tema="escuro"] .selo-critica { background: rgba(255, 138, 122, .15); color: var(--erro); }
+
+/* Avisos e erros */
+[data-tema="escuro"] .erros ul, [data-tema="escuro"] .validation-errors, [data-tema="escuro"] .aviso-erro,
+[data-tema="escuro"] #blazor-error-ui, [data-tema="escuro"] .input-validation-error { background: #3a2422; }
+[data-tema="escuro"] .aviso { background: #1e3328; }
+[data-tema="escuro"] .conflito { background: #33281c; border-color: #6b4a26; }
+
+/* Títulos dos grupos de prioridade, em tons mais claros para ler no fundo escuro */
+[data-tema="escuro"] .grupo.prioridade-critica > h3 { color: #ff8a7a; }
+[data-tema="escuro"] .grupo.prioridade-alta > h3 { color: #f0a35e; }
+[data-tema="escuro"] .grupo.prioridade-media > h3 { color: #e6c45a; }
+
+
+/* ========== Tema de obra em todas as telas ========== */
+
+/* Tracinho com a faixa de obra embaixo do título principal de cada página */
+.conteudo h1::after { content: ""; display: block; width: 56px; height: 5px; margin-top: .35rem; border-radius: 3px; background: var(--faixa); }
+.boas-vindas h1::after { margin-left: auto; margin-right: auto; }
+
+/* Troca os tons bege do tema antigo por tons de areia */
+.tabela th, .painel, .coluna { background: #f3ead3; }
+.selo { background: #f1e7cf; }
+.selo-aberto { background: #e3eefb; color: var(--roxo-escuro); }
+button.neutro:hover, .filtro-prioridade button:hover { background: #f3ead3; }
+
+/* ========== Painel inicial ========== */
+
+/* Faixa de boas-vindas com a faixa de obra no topo e o mascote à direita */
+.boas-vindas-painel {
+    position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1.5rem 1.5rem 1.25rem; background: var(--papel); border: 1px solid var(--linha); border-radius: 16px;
+}
+.boas-vindas-painel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--faixa); }
+.boas-vindas-painel h1 { margin: 0; }
+.boas-vindas-painel .apoio { margin: .5rem 0 0; }
+.boas-vindas-painel .mascote { flex-shrink: 0; width: 96px; margin: 0; }
+.saudacao { margin: 0; font-weight: 700; color: var(--roxo); }
+
+/* Atalhos em formato de pílula */
+.atalhos { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .25rem; }
+.atalhos .botao { border-radius: 999px; }
+.atalho { padding: .45rem .9rem; border: 1px solid var(--linha); border-radius: 999px; background: var(--papel); color: var(--tinta); text-decoration: none; font-weight: 600; }
+.atalho:hover { border-color: var(--amarelo); }
+
+/* Cartões de status: 4 na mesma linha, com a cor do status no topo */
+.cartoes { grid-template-columns: repeat(4, 1fr); gap: .75rem; margin: .5rem 0 1rem; }
+.cartao { gap: .25rem; padding: .85rem 1rem; border-top: 4px solid var(--linha); border-radius: 12px; transition: transform .15s; }
+.cartao:hover { transform: translateY(-2px); border-color: var(--linha); }
+.cartao strong { font-size: 1.75rem; line-height: 1.1; }
+.cartao.status-aberto, .cartao.status-aberto:hover { border-top-color: var(--roxo); }
+.cartao.status-ematendimento, .cartao.status-ematendimento:hover { border-top-color: #d9822b; }
+.cartao.status-resolvido, .cartao.status-resolvido:hover { border-top-color: var(--ok); }
+.cartao.status-cancelado, .cartao.status-cancelado:hover { border-top-color: #a8a29a; }
+
+/* Linha de baixo: tempo médio (menor) e prioridades (maior) */
+.resumo-painel { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; }
+.cartao-info { padding: 1rem 1.25rem; background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; }
+.cartao-info h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.numero-grande { margin: 0; font-size: 1.75rem; font-weight: 800; color: var(--roxo); }
+
+/* Barrinhas por prioridade: selo | barra | número */
+.barras { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.barras li { display: grid; grid-template-columns: 6.5rem 1fr 2rem; align-items: center; gap: .6rem; }
+.barras strong { text-align: right; }
+.barras progress { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border: 0; border-radius: 999px; background: var(--linha); overflow: hidden; }
+.barras progress::-webkit-progress-bar { background: var(--linha); border-radius: 999px; }
+.barras progress::-webkit-progress-value { background: var(--amarelo); border-radius: 999px; }
+.barras progress::-moz-progress-bar { background: var(--amarelo); border-radius: 999px; }
+
+/* Em telas estreitas: 2 cartões por linha e os blocos de baixo empilhados */
+@media (max-width: 720px) {
+    .cartoes { grid-template-columns: repeat(2, 1fr); }
+    .resumo-painel { grid-template-columns: 1fr; }
+    .boas-vindas-painel .mascote { width: 72px; }
+}
+
+/* Ajustes do painel no modo escuro */
+[data-tema="escuro"] .saudacao, [data-tema="escuro"] .numero-grande { color: #7db8f5; }
+
+
+/* ========== Cabeçalho das páginas (Lista e Indicadores) ========== */
+
+/* Título à esquerda e botão ou informação à direita */
+.cabecalho-pagina { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+.cabecalho-pagina .apoio { margin: .25rem 0 0; }
+.cabecalho-pagina .botao { border-radius: 999px; }
+.carimbo { padding: .3rem .75rem; border-radius: 999px; background: var(--papel); border: 1px solid var(--linha); color: var(--apoio); font-size: .85rem; }
+
+/* ========== Lista de chamados ========== */
+
+/* Filtros dentro de um cartão */
+.cartao-filtros { margin: 0 0 1rem; padding: 1rem 1.25rem; background: var(--papel); border: 1px solid var(--linha); border-radius: 14px; }
+.botoes-filtro { display: flex; align-items: center; gap: .5rem; }
+
+/* Caixa que arredonda os cantos da tabela */
+.caixa-tabela { overflow-x: auto; border: 1px solid var(--linha); border-radius: 14px; background: var(--papel); }
+.caixa-tabela .tabela { border: 0; }
+.tabela-lista tbody tr:last-child td { border-bottom: 0; }
+.tabela-lista tbody tr { transition: background .15s; }
+.tabela-lista tbody tr:hover { background: rgba(245, 183, 0, .08); }
+.titulo-chamado { font-weight: 600; text-decoration: none; }
+.titulo-chamado:hover { text-decoration: underline; }
+
+/* Faixinha da prioridade no começo de cada linha (sombra interna na primeira célula) */
+.tabela-lista tr.prioridade-critica td:first-child { box-shadow: inset 4px 0 0 #b42318; }
+.tabela-lista tr.prioridade-alta td:first-child    { box-shadow: inset 4px 0 0 #d9822b; }
+.tabela-lista tr.prioridade-media td:first-child   { box-shadow: inset 4px 0 0 #c9a227; }
+.tabela-lista tr.prioridade-baixa td:first-child   { box-shadow: inset 4px 0 0 #a8a29a; }
+
+/* Paginação em bolinhas */
+.paginacao { justify-content: center; }
+.paginacao a, .paginacao .atual { border-radius: 999px; }
+
+/* Lista vazia com o mascote */
+.lista-vazia { padding: 2rem 1rem; text-align: center; background: var(--papel); border: 1px dashed var(--linha); border-radius: 14px; }
+.lista-vazia .mascote { width: 90px; margin: 0 auto .5rem; }
+.lista-vazia p { margin: .25rem 0; }
+
+/* ========== Indicadores ========== */
+
+/* Cartões de destaque: quantos couberem por linha */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.kpi { padding: 1rem 1.25rem; background: var(--papel); border: 1px solid var(--linha); border-top: 4px solid var(--amarelo); border-radius: 12px; }
+.kpi h2 { margin: 0; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--apoio); }
+.kpi .numero { margin: .25rem 0 0; font-size: 2rem; font-weight: 800; line-height: 1.1; color: var(--tinta); }
+.kpi .apoio { margin: .25rem 0 0; font-size: .85rem; }
+.kpi-pendentes { border-top-color: #d9822b; }
+.kpi-resolvidos { border-top-color: var(--ok); }
+
+/* Os dois gráficos lado a lado */
+.graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: .75rem; }
+
+/* Barras com uma coluna a mais, para a porcentagem */
+.barras.com-percentual li { grid-template-columns: 6.5rem 1fr 2rem 2.75rem; }
+.barras .apoio { text-align: right; font-size: .85rem; }
+
+/* Cores das barras de prioridade */
+.barras progress.barra-critica::-webkit-progress-value { background: #b42318; }
+.barras progress.barra-alta::-webkit-progress-value    { background: #d9822b; }
+.barras progress.barra-media::-webkit-progress-value   { background: #c9a227; }
+.barras progress.barra-baixa::-webkit-progress-value   { background: #a8a29a; }
+.barras progress.barra-critica::-moz-progress-bar { background: #b42318; }
+.barras progress.barra-alta::-moz-progress-bar    { background: #d9822b; }
+.barras progress.barra-media::-moz-progress-bar   { background: #c9a227; }
+.barras progress.barra-baixa::-moz-progress-bar   { background: #a8a29a; }
+
+/* Ajustes no modo escuro */
+[data-tema="escuro"] .tabela-lista tbody tr:hover { background: rgba(245, 183, 0, .06); }
+[data-tema="escuro"] .barras progress.barra-critica::-webkit-progress-value { background: #ff8a7a; }
+[data-tema="escuro"] .barras progress.barra-critica::-moz-progress-bar { background: #ff8a7a; }
