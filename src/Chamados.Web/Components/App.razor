@@ -1,4 +1,4 @@
-@* Componente raiz: o documento HTML das páginas Blazor.
+﻿@* Componente raiz: o documento HTML das páginas Blazor.
    Faz o papel que o _Layout.cshtml faz para as Razor Pages. *@
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -8,6 +8,7 @@
     <base href="/" />
     <link rel="stylesheet" href="@Assets["css/site.css"]" />
     @* Cada página define o próprio <title> com <PageTitle>; ele é inserido aqui. *@
+    <script src="@Assets["js/tema.js"]"></script>
     <HeadOutlet />
 </head>
 <body>

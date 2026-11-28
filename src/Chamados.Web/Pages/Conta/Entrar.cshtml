@@ -1,0 +1,41 @@
+﻿@page
+@model EntrarModel
+@{
+    ViewData["Title"] = "Entrar";
+}
+
+<section class="entrada">
+    <div class="boas-vindas">
+        <partial name="_Tijolinho" />
+        <p class="balao">Oi! Bora colocar a mão na massa?</p>
+        <h1>Entrar</h1>
+        <p class="apoio">Use a conta que a coordenação criou para você.</p>
+    </div>
+
+    <form method="post" class="cartao-acao">
+        @* Erros gerais do formulário, por exemplo "e-mail ou senha incorretos". *@
+        <div asp-validation-summary="ModelOnly" class="erros" role="alert"></div>
+
+        <label asp-for="Entrada.Email"></label>
+        <input asp-for="Entrada.Email" autocomplete="username" autofocus />
+        <span asp-validation-for="Entrada.Email" class="erro"></span>
+
+        <label asp-for="Entrada.Senha"></label>
+        @* O campo vira type="password" por causa do [DataType(DataType.Password)].
+           Se o login falhar, a senha nunca volta preenchida na tela. *@
+        <input asp-for="Entrada.Senha" autocomplete="current-password" />
+        <span asp-validation-for="Entrada.Senha" class="erro"></span>
+
+        @* Guarda a página que a pessoa queria abrir, para voltar a ela depois do login. *@
+        <input type="hidden" asp-for="ReturnUrl" />
+        <button type="submit">Entrar</button>
+    </form>
+
+    @* Não existe cadastro pelo site: em um sistema interno, quem cria as contas
+       é o responsável da empresa. Assim ninguém de fora consegue criar acesso sozinho. *@
+    <aside class="aviso-conta" role="note">
+        <strong>Ainda não tem conta?</strong>
+        <p>As contas não são criadas por aqui. Entre em contato com o responsável da sua empresa
+           para receber o seu acesso.</p>
+    </aside>
+</section>

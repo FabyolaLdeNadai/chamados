@@ -1,0 +1,7 @@
+﻿# Regras de análise que valem só para os projetos de teste.
+
+[*.cs]
+# Nomes de teste com sublinhado (Metodo_Situacao_Resultado) são a convenção em testes.
+dotnet_diagnostic.CA1707.severity = none
+# Listas escritas direto no Assert rodam uma vez por teste; guardar num campo não traria ganho.
+dotnet_diagnostic.CA1861.severity = none

@@ -1,5 +1,7 @@
 ﻿@page "/indicadores"
 @attribute [StreamRendering]
+@attribute [Authorize(Policy = Politicas.VerIndicadores)]
+@using System.Globalization
 @inject ChamadosApiCliente Api
 @inject ILogger<Indicadores> Logger
 
@@ -9,8 +11,16 @@
 
 <PageTitle>Indicadores · Chamados</PageTitle>
 
-<h1>Indicadores</h1>
-<p class="apoio">Números lidos pela API, do mesmo jeito que outro aplicativo leria.</p>
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Indicadores</h1>
+        <p class="apoio">Números lidos pela API, do mesmo jeito que outro aplicativo leria.</p>
+    </div>
+    @if (consultadoEm is not null)
+    {
+        <span class="carimbo">Consultado às @consultadoEm</span>
+    }
+</div>
 
 @if (falha is not null)
 {
@@ -24,60 +34,110 @@ else if (estatisticas is null)
 }
 else
 {
-    <section class="indicadores">
-        <article class="cartao-acao">
+    @* Cartões de destaque *@
+    <section class="kpis">
+        <article class="kpi">
             <h2>Total</h2>
             <p class="numero">@estatisticas.Total</p>
             <p class="apoio">chamados registrados</p>
         </article>
-        <article class="cartao-acao">
-            <h2>Tempo médio de resolução</h2>
+        <article class="kpi kpi-pendentes">
+            <h2>Pendentes</h2>
+            <p class="numero">@pendentes</p>
+            <p class="apoio">abertos ou em atendimento</p>
+        </article>
+        <article class="kpi kpi-resolvidos">
+            <h2>Resolvidos</h2>
+            <p class="numero">@resolvidos</p>
+            <p class="apoio">@Percentual(resolvidos)% do total</p>
+        </article>
+        <article class="kpi">
+            <h2>Tempo médio</h2>
             <p class="numero">@(estatisticas.TempoMedioResolucao?.Duracao() ?? "—")</p>
             <p class="apoio">da abertura até resolver</p>
         </article>
     </section>
 
-    <div class="tabelas-indicadores">
-        <table class="tabela">
-            <caption>Por status</caption>
-            <thead><tr><th scope="col">Status</th><th scope="col">Chamados</th></tr></thead>
-            <tbody>
+    @* Gráficos de barras. <progress> desenha a barra sem style="" no HTML (o Passo 9 bloqueia isso). *@
+    <section class="graficos">
+        <article class="cartao-info">
+            <h2>Por status</h2>
+            <ul class="barras com-percentual">
                 @foreach (var (status, total) in estatisticas.PorStatus)
                 {
-                    <tr><td><Selo Valor="status" /></td><td>@total</td></tr>
+                    <li>
+                        <Selo Valor="status" />
+                        <progress value="@total" max="@maximoDasBarras">@total</progress>
+                        <strong>@total</strong>
+                        <span class="apoio">@Percentual(total)%</span>
+                    </li>
                 }
-            </tbody>
-        </table>
-        <table class="tabela">
-            <caption>Por prioridade</caption>
-            <thead><tr><th scope="col">Prioridade</th><th scope="col">Chamados</th></tr></thead>
-            <tbody>
+            </ul>
+        </article>
+
+        <article class="cartao-info">
+            <h2>Por prioridade</h2>
+            <ul class="barras com-percentual">
                 @* Da mais grave para a mais leve. *@
                 @foreach (var (prioridade, total) in estatisticas.PorPrioridade.OrderByDescending(p => p.Key))
                 {
-                    <tr><td><Selo Valor="prioridade" /></td><td>@total</td></tr>
+                    <li>
+                        <Selo Valor="prioridade" />
+                        <progress class="@ClasseDaBarra(prioridade)" value="@total" max="@maximoDasBarras">@total</progress>
+                        <strong>@total</strong>
+                        <span class="apoio">@Percentual(total)%</span>
+                    </li>
                 }
-            </tbody>
-        </table>
-    </div>
+            </ul>
+        </article>
+    </section>
 }
 
 @code {
     private EstatisticasChamados? estatisticas;
     private string? falha;
+    private string? consultadoEm;
+
+    // Valores calculados uma vez, depois que a API responde.
+    private int pendentes;
+    private int resolvidos;
+    private int maximoDasBarras = 1;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             estatisticas = await Api.ObterEstatisticasAsync();
+
+            pendentes = estatisticas.PorStatus.GetValueOrDefault(StatusChamado.Aberto)
+                      + estatisticas.PorStatus.GetValueOrDefault(StatusChamado.EmAtendimento);
+            resolvidos = estatisticas.PorStatus.GetValueOrDefault(StatusChamado.Resolvido);
+
+            // <progress> não aceita máximo 0; com a base vazia, usa 1 e as barras ficam zeradas.
+            maximoDasBarras = Math.Max(estatisticas.Total, 1);
+            consultadoEm = DateTime.Now.ToString("HH:mm", CultureInfo.GetCultureInfo("pt-BR"));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             // A API pode estar fora do ar, demorar demais ou responder algo inesperado.
-            // Em qualquer desses casos, a pessoa vê uma mensagem simples e o erro completo vai para o log.
-            Logger.LogError(ex, "Falha ao consultar a API de indicadores.");
+            // A pessoa vê uma mensagem simples e o erro completo vai para o log.
+            Registro.FalhaApiIndicadores(Logger, ex);
             falha = "Não foi possível consultar a API agora.";
         }
     }
+
+    // Porcentagem arredondada em relação ao total (0 quando não há chamados).
+    private int Percentual(int quantidade) =>
+        estatisticas is null || estatisticas.Total == 0
+            ? 0
+            : (int)Math.Round(quantidade * 100.0 / estatisticas.Total);
+
+    // Cor da barra de cada prioridade.
+    private static string ClasseDaBarra(Prioridade prioridade) => prioridade switch
+    {
+        Prioridade.Critica => "barra-critica",
+        Prioridade.Alta => "barra-alta",
+        Prioridade.Media => "barra-media",
+        _ => "barra-baixa",
+    };
 }

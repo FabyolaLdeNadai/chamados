@@ -1,4 +1,5 @@
 ﻿@page "/atendimento"
+@attribute [Authorize(Policy = Politicas.Atender)]
 @rendermode InteractiveServer
 @implements IAsyncDisposable
 @inject ChamadoServico Servico
@@ -178,8 +179,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Logger.LogInformation("Atendimento iniciado (interativo: {Interativo}, fila restaurada: {Restaurada})",
-            RendererInfo.IsInteractive, Chamados is not null);
+        Registro.AtendimentoIniciado(Logger, RendererInfo.IsInteractive, Chamados is not null);
 
         // Só busca se a lista não veio da pré-renderização.
         if (Chamados is null)
@@ -211,7 +211,7 @@ else
         {
             // Erro dentro do JavaScript (arquivo vazio, função com outro nome...).
             // A página continua funcionando, só não lembra o último responsável.
-            Logger.LogWarning(ex, "Não foi possível ler as preferências do navegador.");
+            Registro.PreferenciasIndisponiveis(Logger, ex);
         }
     }
 
@@ -231,12 +231,12 @@ else
         catch (OperationCanceledException) when (esta.IsCancellationRequested)
         {
             // Normal: outra busca começou ou a página foi fechada.
-            Logger.LogInformation("Busca anterior cancelada.");
+            Registro.BuscaCancelada(Logger);
         }
         catch (Exception ex)
         {
             // O usuário vê uma mensagem simples. O erro completo vai para o log.
-            Logger.LogError(ex, "Falha ao carregar a fila.");
+            Registro.FalhaAoCarregarFila(Logger, ex);
             falha = "Não foi possível carregar a fila agora. Os dados na tela podem estar desatualizados.";
         }
         finally

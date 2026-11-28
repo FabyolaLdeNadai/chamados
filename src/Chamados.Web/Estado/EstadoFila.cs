@@ -1,4 +1,5 @@
-using Chamados.Domain;
+﻿using Chamados.Domain;
+using Chamados.Web.Diagnostico;
 
 namespace Chamados.Web.Estado;
 
@@ -33,7 +34,7 @@ public sealed class EstadoFila(ChamadoServico servico, ILogger<EstadoFila> logge
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Os totais são só informação de apoio. Se falhar, continuam os últimos valores e o erro vai para o log.
-            logger.LogWarning(ex, "Não foi possível atualizar os totais da fila.");
+            Registro.FalhaAoAtualizarTotais(logger, ex);
         }
     }
 }

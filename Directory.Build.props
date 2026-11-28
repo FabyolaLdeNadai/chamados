@@ -1,0 +1,21 @@
+﻿<Project>
+  <!-- Este arquivo vale para todos os projetos da solução.
+       O MSBuild procura um Directory.Build.props nas pastas acima de cada .csproj e aplica as regras. -->
+  <PropertyGroup>
+    <!-- Liga as regras recomendadas dos analisadores do .NET (já vêm com o SDK, sem pacote extra).
+         Os avisos aparecem na compilação. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+
+    <!-- Avisos de segurança não podem passar despercebidos: viram ERRO e o código nem compila.
+         EF1002 e EF1003: texto do usuário colado dentro de FromSqlRaw (injeção de SQL).
+         CA2100: comando SQL montado com texto variável.
+         CA5350 e CA5351: algoritmos de criptografia fracos (como MD5 e SHA1). -->
+    <WarningsAsErrors>$(WarningsAsErrors);EF1002;EF1003;CA2100;CA5350;CA5351</WarningsAsErrors>
+
+    <!-- Ao baixar os pacotes, o NuGet confere se algum deles (inclusive os que vêm junto)
+         tem falha de segurança conhecida, e avisa (NU1901 a NU1904). -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+</Project>

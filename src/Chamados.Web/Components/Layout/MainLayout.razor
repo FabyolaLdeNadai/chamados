@@ -4,22 +4,41 @@
 
 <header class="topo">
     <a class="marca" href="/">Chamados</a>
-        @* Componente interativo dentro de um layout estático: ganha a própria raiz no circuito. *@
+    @* Componente interativo dentro de um layout estático: ganha a própria raiz no circuito. *@
     <ResumoFila @rendermode="InteractiveServer" />
     <nav>
-        @* NavLink acrescenta a classe "active" quando a URL atual é a do link. *@
-        <NavLink href="atendimento">Atendimento</NavLink>
-        <NavLink href="indicadores">Indicadores</NavLink>
+        @* AuthorizeView só mostra o conteúdo para quem passa na política.
+           Quem protege a página de verdade é o [Authorize] dela. *@
+        <AuthorizeView Policy="@Politicas.Atender">
+            <NavLink href="atendimento">Atendimento</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Politicas.VerIndicadores">
+            <NavLink href="indicadores">Indicadores</NavLink>
+        </AuthorizeView>
         <a href="/Chamados">Lista</a>
         <a class="botao" href="/Chamados/Novo">Novo chamado</a>
     </nav>
+
+    @* Sem política: aparece para qualquer pessoa conectada. *@
+    <AuthorizeView>
+        <form method="post" action="/Conta/Sair" class="sessao">
+            @* O mesmo token antifalsificação que a página Sair confere. *@
+            <AntiforgeryToken />
+            <span>@context.User.Identity?.Name</span>
+            <button type="submit" class="link">Sair</button>
+        </form>
+    </AuthorizeView>
+    @* Alterna entre modo claro e escuro. Quem cuida do clique é o js/tema.js. *@
+    <button type="button" id="alternar-tema" class="tema" aria-label="Alternar modo claro e escuro" title="Alternar modo claro e escuro">
+        <span class="ir-escuro">&#x1F319;</span><span class="ir-claro">&#x2600;&#xFE0F;</span>
+    </button>
 </header>
 
 <main class="conteudo">
     @Body
 </main>
 
-<footer class="rodape">Chamados · Módulo 7 · EF Core, banco de dados e APIs</footer>
+<footer class="rodape">Chamados · Módulo 8 · Segurança, testes e qualidade</footer>
 
 @* Faixa que o Blazor mostra se um erro não tratado derrubar o circuito. *@
 <div id="blazor-error-ui">

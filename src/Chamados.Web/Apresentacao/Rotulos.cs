@@ -1,3 +1,4 @@
+﻿using System.Globalization;
 using Chamados.Domain;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -67,5 +68,5 @@ public static class Rotulos
     };
 
     /// <summary>Data no fuso do servidor, formato brasileiro.</summary>
-    public static string DataHora(this DateTimeOffset momento) => momento.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+    public static string DataHora(this DateTimeOffset momento) => momento.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.GetCultureInfo("pt-BR"));
 }

@@ -1,7 +1,13 @@
-@* Roteador: procura neste assembly os componentes com @page e mostra o que casar com a URL. *@
+﻿@* Roteador: procura os componentes com @page e mostra o que combina com o endereço.
+   AuthorizeRouteView (em vez de RouteView) confere o [Authorize] da página também quando a pessoa
+   navega sem recarregar. Na primeira requisição, quem barra é o próprio servidor (manda para o login). *@
 <Router AppAssembly="typeof(Program).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
+            <NotAuthorized>
+                <p class="erros" role="alert">Sua conta não tem permissão para esta página.</p>
+            </NotAuthorized>
+        </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
 </Router>

@@ -1,24 +1,56 @@
-﻿<!DOCTYPE html>
+﻿@using global::Chamados.Web.Seguranca
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Autorizacao
+@{
+    // Confere as políticas para decidir quais links mostrar.
+    // Esconder um link não protege nada: quem protege de verdade é a página e a API.
+    // Esconder só evita que a pessoa clique e caia em "acesso negado".
+    var podeAtender = (await Autorizacao.AuthorizeAsync(User, Politicas.Atender)).Succeeded;
+    var podeVerIndicadores = (await Autorizacao.AuthorizeAsync(User, Politicas.VerIndicadores)).Succeeded;
+    var conectado = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] · Chamados</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/tema.js" asp-append-version="true"></script>
 </head>
 <body>
     <header class="topo">
         <a class="marca" asp-page="/Index">Chamados</a>
-        @* View Component: tem lógica e dependências próprias, ao contrário de uma partial. *@
-        <vc:resumo-status />
-        <nav>
-        
-            <a href="/atendimento">Atendimento</a>
-            <a href="/indicadores">Indicadores</a>
-            <a asp-page="/Chamados/Index">Lista</a>
-            <a class="botao" asp-page="/Chamados/Novo">Novo chamado</a>
-        </nav>
-    </header>
+
+        @* Na tela de login, sem ninguém conectado, o cabeçalho mostra só a marca. *@
+        @if (conectado)
+        {
+            @* View Component: tem lógica e dependências próprias, ao contrário de uma partial. *@
+            <vc:resumo-status />
+            <nav>
+                @if (podeAtender)
+                {
+                    <a href="/atendimento">Atendimento</a>
+                }
+                @if (podeVerIndicadores)
+                {
+                    <a href="/indicadores">Indicadores</a>
+                }
+                <a asp-page="/Chamados/Index">Lista</a>
+                <a class="botao" asp-page="/Chamados/Novo">Novo chamado</a>
+            </nav>
+
+            @* Logout por POST. O asp-page já acrescenta o token antifalsificação no formulário. *@
+            <form method="post" asp-page="/Conta/Sair" class="sessao">
+                <span>@User.Identity!.Name</span>
+                <button type="submit" class="link">Sair</button>
+            </form>
+        }
+        @* Alterna entre modo claro e escuro. Quem cuida do clique é o js/tema.js. *@
+    <button type="button" id="alternar-tema" class="tema" aria-label="Alternar modo claro e escuro" title="Alternar modo claro e escuro">
+        <span class="ir-escuro">&#x1F319;</span><span class="ir-claro">&#x2600;&#xFE0F;</span>
+    </button>
+</header>
 
     <main class="conteudo">
         @* Mensagem de uma única leitura: gravada antes do redirect, lida aqui e descartada. *@
@@ -30,7 +62,7 @@
         @RenderBody()
     </main>
 
-        <footer class="rodape">Chamados · Módulo 7 · EF Core, banco de dados e APIs</footer>
+    <footer class="rodape">Chamados · Módulo 8 · Segurança, testes e qualidade</footer>
 
     @* Cada página pode acrescentar scripts aqui com @section Scripts { ... }. *@
     @await RenderSectionAsync("Scripts", required: false)
